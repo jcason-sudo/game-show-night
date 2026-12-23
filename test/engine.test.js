@@ -2,7 +2,7 @@
 var path = require('path');
 var FACTS = ['i lived in eight countries', 'I play football and im a famous soccer player', 'My dog once ate my passport', 'I can play the ukulele', 'i have never eaten a tomato', 'I WAS ON TV WHEN I WAS SIX', 'I am scared of clowns', 'I broke my leg skiing', 'I worked as a clown for one summer', 'I once met the pope'];
 var fs = require('fs');
-var src = ['content.js', 'spell.js', 'engine.js'].map(function (f) { return fs.readFileSync(path.join(__dirname, '../src', f), 'utf8'); }).join('\n');
+var src = ['content.js', 'fruit.js', 'spell.js', 'engine.js'].map(function (f) { return fs.readFileSync(path.join(__dirname, '../src', f), 'utf8'); }).join('\n');
 var RC = new Function('module', src + '\nreturn RC;')(undefined);
 var assert = require('assert');
 
@@ -110,12 +110,13 @@ C.zoom.forEach(function (z) {
   assert.strictEqual(z.o.length, 4);
   assert.ok(z.w > 500 && z.h > 500 && z.by, 'photo size and credit for ' + z.id);
   assert.ok(z.fx >= 5 && z.fx <= 95 && z.fy >= 5 && z.fy <= 95, 'zoom starting point inside the picture: ' + z.id);
-  ['.jpg', '_s.jpg'].forEach(function (e) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '../img/zoom/' + z.id + e)), 'photo file for ' + z.id + e); });
+  ['.jpg', '_s.jpg', '_b.jpg', '_a.jpg'].forEach(function (e) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '../img/zoom/' + z.id + e)), 'photo file for ' + z.id + e); });
 });
 assert.ok(C.zoom.length >= 40, 'at least 40 photographs');
 C.decades.forEach(function (q) { assert.strictEqual(new Set(q.o).size, 4, q.q); });
 C.words.forEach(function (w) { assert.ok(/^[A-Z]+$/.test(w.w), w.w); });
 C.numbers.forEach(function (n) { assert.ok(typeof n.a === 'number', n.q); });
+assert.strictEqual(C.order.length, C.rounds.length); C.rounds.forEach(function (x) { assert.ok(x.ex && x.ex.q && x.ex.t && (x.ex.o || x.ex.big), 'worked example for ' + x.key); });
 C.order.forEach(function (g) { assert.ok(C.rounds.some(function (r) { return r.key === g; }), g); });
 C.surveys.forEach(function (s) { assert.strictEqual(s.a.length, 8, s.q); assert.strictEqual(s.a.reduce(function (t, x) { return t + x[1]; }, 0), 1000, s.q); for (var i = 1; i < 8; i++) { assert.ok(s.a[i][1] < s.a[i - 1][1], s.q); } });
 assert.ok(C.board.length >= 5 && C.zoom.length >= 5 && C.phrases.length >= 4 && C.surveys.length >= 3);
@@ -236,7 +237,7 @@ assert.ok(C.board.length >= 5 && C.zoom.length >= 5 && C.phrases.length >= 4 && 
   // zoom in: early buzz is punished, the fastest reaction wins
   E.handle({ p: 'james', t: 'ctl', c: 'play', a: { key: 'zoom' } }, now); now += 2000;
   E.handle({ p: 'james', t: 'ctl', c: 'next', a: { k: E.state().k } }, now);
-  S = E.state(); assert.strictEqual(S.phase, 'zoom_q'); assert.ok(S.openAt > now + 4000, 'GO comes after a wait nobody can guess');
+  S = E.state(); assert.strictEqual(S.phase, 'zoom_q'); assert.ok(S.openAt > now + 8000, 'GO comes after a wait nobody can guess');
   var k = S.k;
   E.handle({ p: 'kid', t: 'buzz', k: k, early: 1 }, now + 1000);
   S = E.state(); assert.ok(!S.early.kid, 'an early buzz does not knock the player out'); assert.strictEqual(S.players.kid.pts, -50, 'an early buzz costs 50'); assert.strictEqual(S.phase, 'zoom_q');
@@ -246,13 +247,13 @@ assert.ok(C.board.length >= 5 && C.zoom.length >= 5 && C.phrases.length >= 4 && 
   E.handle({ p: 'kid', t: 'buzz', k: k, dt: 700 }, go); assert.ok(E._private().bzq && E._private().bzq.got.kid, 'after GO the same player can still buzz');
   E.handle({ p: 'mom', t: 'buzz', k: k, dt: 480 }, go + 100);       // arrives first, but reacted slower
   E.handle({ p: 'dad', t: 'buzz', k: k, dt: 310 }, go + 350);       // slower connection, faster finger
-  assert.strictEqual(E.state().phase, 'zoom_q'); E.tick(go + 450); assert.strictEqual(E.state().phase, 'zoom_q', 'the half-second window is still open');
-  E.handle({ p: 'ana', t: 'buzz', k: k, dt: 900 }, go + 900);       // too late for the window
-  E.tick(go + 900);
-  S = E.state(); assert.strictEqual(S.phase, 'zoom_ans'); assert.strictEqual(S.turn, 'dad', 'fastest reaction wins, not fastest connection'); assert.strictEqual(S.bzr[0].n, 'DAD');
+  assert.strictEqual(E.state().phase, 'zoom_q'); E.tick(go + 450); assert.strictEqual(E.state().phase, 'zoom_q', 'the line is still forming');
+  E.handle({ p: 'ana', t: 'buzz', k: k, dt: 900 }, go + 900);       // last to get in line
+  E.tick(go + 1200);
+  S = E.state(); assert.strictEqual(S.phase, 'zoom_ans'); assert.strictEqual(S.turn, 'dad', 'fastest reaction wins, not fastest connection'); assert.strictEqual(S.bzr[0].n, 'DAD'); assert.strictEqual(S.line[S.line.length - 1], 'kid', 'the early tapper waits at the back');
   var P = E._private(), wrong = (P.cur.a + 1) % 4, before = S.players.dad.pts;
   E.handle({ p: 'dad', t: 'ans', k: S.k, a: wrong }, go + 3000);
-  assert.strictEqual(E.state().players.dad.pts, before - 50, 'a wrong answer after buzzing costs 50');
+  assert.strictEqual(E.state().players.dad.pts, before - 100, 'a wrong vote costs 100');
   // restart the game: scores go back to where the game began
   now = go + 10000;
   E.handle({ p: 'james', t: 'ctl', c: 'restart' }, now);
@@ -382,7 +383,7 @@ console.log('OK: 300 simulated games finished (team and solo play; 5-game, 4-gam
   ['Afghanistan', 'Brazil', 'Texas', 'Narnia', 'Kenya', 'Japan'].forEach(function (w) { assert.strictEqual(E._crMatch(eu, w).st, 'no', w + ' is not in Europe'); });
   ['Belgium', 'belgum', 'Lichtenstein', 'San Marino', 'Georgia'].forEach(function (w) { assert.strictEqual(E._crMatch(eu, w).st, 'ok', w + ' is in Europe'); });
   assert.ok(E._crMatch(eu, 'San Marino').said < E._crMatch(eu, 'Belgium').said, 'San Marino is more obscure than Belgium');
-  var fr = C.crillion.filter(function (x) { return x.q === 'Name a fruit.'; })[0];
+  var fr = C.fruit;
   assert.strictEqual(E._crMatch(fr, 'Afghanistan').st, 'no', 'a country is not a fruit');
   assert.strictEqual(E._crMatch(fr, 'Zzyzx berry').st, 'ask', 'an unknown fruit still goes to the host');
   C.crillion.forEach(function (x) { if (x.closed) { x.no.forEach(function (w) { assert.strictEqual(E._crMatch(x, w[0]).st, 'no'); }); } });

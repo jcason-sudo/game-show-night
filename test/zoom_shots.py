@@ -33,7 +33,7 @@ async def main():
         await james.click('#pbody [data-a=c_play][data-v=zoom]'); await asyncio.sleep(1.5)
         await james.click('.bossbar [data-a=c_next]'); await asyncio.sleep(0.8)
         st = await S(); ok(st['phase'] == 'zoom_q', 'Zoom In started'); ok(40000 <= st['zdur'] <= 50000, 'one picture pulls back over about 45 seconds: %d s' % (st['zdur'] / 1000))
-        t0 = st['zt0'] / 1000.0
+        print('  style:', st['z']['mode']); t0 = st['zt0'] / 1000.0
         await tv.evaluate("document.getElementById('zimg').setAttribute('data-keep', '1')")
         prev = None
         for sec in [1, 5, 10, 20, 30, 44.5]:
@@ -42,7 +42,8 @@ async def main():
             info = await tv.evaluate("(function(){var e=document.getElementById('zimg'),s=document.getElementById('zsharp');var m=/scale\\(([0-9.]+)\\)/.exec(e.style.transform);return {sc:+m[1],op:+s.style.opacity,ok:s.complete&&s.naturalWidth>0,keep:e.getAttribute('data-keep'),val:document.getElementById('zval')?document.getElementById('zval').innerHTML:''}})()")
             print('  t=%2.0fs scale %.2f sharp %.2f worth %s' % (sec, info['sc'], info['op'], info['val']))
             ok(info['ok'], 'photo loaded at %ds' % int(sec))
-            if prev: ok(info['sc'] < prev, 'still pulling back at %ds' % int(sec))
+            if prev and st['z']['mode'] == 'out': ok(info['sc'] < prev, 'still pulling back at %ds' % int(sec))
+            if sec <= 10: ok(info['op'] == 0, 'nothing sharp in the first ten seconds')
             prev = info['sc']
             await tv.screenshot(path='test/shots/zoom_%02d.png' % int(sec))
             cv = await tv.evaluate("document.getElementById('zcredit').style.visibility"); ok(cv == 'hidden', 'no photo credit on screen while guessing (%ds)' % sec)
@@ -56,7 +57,7 @@ async def main():
         if st['phase'] == 'zoom_reveal': await tv.screenshot(path='test/shots/zoom_reveal_timeout.png'); await james.click('.bossbar [data-a=c_next]'); await asyncio.sleep(1.2)
         st = await S(); ok(st['phase'] == 'zoom_q' and st['z']['n'] == 2, 'on picture 2')
         await asyncio.sleep(8)
-        await mia.wait_for_selector('.buzz.isopen', timeout=9000); await mia.tap('.buzz'); await asyncio.sleep(1.5)
+        await mia.wait_for_selector('.buzz.isopen', timeout=16000); await mia.tap('.buzz'); await asyncio.sleep(2.4)
         st = await S(); ok(st['phase'] == 'zoom_ans' and st['turn'] == 'u0', 'Mia buzzed after GO and answers')
         await tv.screenshot(path='test/shots/zoom_p2_frozen.png'); await mia.screenshot(path='test/shots/zoom_p2_mia.png')
         name = await tv.evaluate("(function(){var z=RC.content.zoom,i;for(i=0;i<z.length;i++){if(z[i].id===window.RCS.z.img){return z[i].o[0]}}})()")

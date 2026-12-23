@@ -1,4 +1,4 @@
-# Game Show Night
+# James's Game Show
 
 Game shows for the whole family. The TV is the stage, every phone is a controller. No app, no accounts.
 
@@ -6,11 +6,11 @@ Game shows for the whole family. The TV is the stage, every phone is a controlle
 
 ## How to run a night
 
-1. Open the link on the screen everyone can see and choose **This is the TV screen**. Press OK once to turn on sound.
+1. Open the link on the screen everyone can see and choose **This is the TV screen**. Press **Start the show** once to turn on sound.
 2. **Host first.** The TV shows a host code. The person running the night scans it (or opens the link, types the room code, and types the host code on the join screen). Only that phone controls the night.
-3. The TV then shows the code for everyone else. Each player scans it and types a name. A night starts with no teams.
+3. The TV then shows the code for everyone else. Each player scans it, types a name and picks a character and a color. A night starts with no teams.
 4. Teams are the host's call. On the host's phone, tap 2, 3, 4 or 5 teams: everyone is dealt out evenly. Type the team names (Family Casey, Kids, Adults...), tap a team next to a name to move that person, or let people tap their own team on their phone.
-5. The host taps a game. When it ends, the game list comes back: pick the next one, or finish the night to crown a winner.
+5. The host taps a game, or taps **Line up** next to several games to set the running order (Up, Down, Drop). Every game opens with the rules and a worked example, read out by the host character; **Start now** skips it. When a game ends, the game list comes back: pick the next one, or finish the night to crown a winner.
 
 Whoever joins first is not the host. Only the phone that scanned the host code is. To hand the night to someone else, use **Menu > Change the host** on the TV; it shows a fresh host code and the old one stops working.
 
@@ -28,6 +28,7 @@ On the host's phone, the bar at the bottom has **Next / Skip this one**, **Pause
 | New night | Same players and teams, scores back to zero |
 | Start over | Everyone has to type a name and pick a team again; the host stays the host |
 | Players | Move any player to another team (any time), remove a player, let a removed player back in, see each phone's signal |
+| Points | Add or take 50 points from any player (no teams) or any team |
 | Teams | No teams (every player for themselves), or 2, 3, 4 or 5 teams; shuffle everyone into even teams; rename teams; add or take 50 points |
 | Short games | Fewer questions per game |
 
@@ -37,27 +38,29 @@ The TV has a Menu too (also Space or Enter for Next, P for Pause, M for Menu on 
 
 ## The buzzer
 
-Zoom In and the Survey Says face-off use a buzzer. The button says **WAIT** and is grey. After a pause nobody can predict, it turns green and says **GO**.
+Zoom Out and the Survey Says face-off use a buzzer. The button says **WAIT**. After a pause nobody can predict, it turns green.
 
-- Tap before GO: you lose 50 points (so does your team). You are not knocked out; you can buzz again after GO. Every early tap costs another 50.
-- After GO, each phone measures how long its owner took to tap. Everyone who buzzes within half a second of the first buzz to arrive is compared on that reaction time, so a slow connection does not lose the race.
-- In Zoom In a wrong answer after buzzing costs 50 points.
+- Everyone who buzzes after green gets in line. The line stays open for about a second, so slow phones and slow fingers make it.
+- The front of the line is not the fastest finger. First come people who waited for green, then (in team play) teams that have not had a try, then whoever has had the fewest turns this game, and only then the quickest.
+- The TV turns green and says "NAME, vote?" with a clock. In Zoom Out, wrong or too slow costs 100 points, and the next person in line gets a fresh clock. Anyone else can still tap **Get in line**.
+- Tapping before green costs 50 points and sends you to the back of the line. Hammering the button keeps it locked.
 
-## The twelve games
+## The thirteen games
 
 | Game | How it works |
 |---|---|
 | Everybody Votes | A question with four choices. Everyone answers. A team scores the share of its players who are right. |
 | Most Likely To | Vote for the person in the room who fits best. You score when you vote with the biggest group. |
-| The Board | The TV names whose turn it is to pick a category and value. Then everyone answers on their own phone, 20 seconds. Every right answer scores; the fastest right answer earns a bonus and picks next. |
+| The Board | The TV names whose turn it is to pick a category and value. Then everyone answers on their own phone, 20 seconds. Every right answer scores; the fastest earns a bonus, and the next pick goes to someone who was right and has picked the least. |
 | True or False Blitz | A statement, 12 seconds. |
 | Know Your Family | Everyone types one true thing about themselves that most people do not know. The game hides it among three made-up facts on the same topic. Everybody else votes for the true one: 100 points for picking it, and the person scores for everyone they fool. |
-| Zoom In | A real photograph of a famous place starts close up and slightly soft, then pulls back over 45 seconds. It starts six times closer than the full picture and is sharp after about 15 seconds. Wait for GO, then buzz. The earlier you get it, the more it is worth (500 down to 100). |
+| Zoom Out | A real photograph of a famous place starts as a tight, blurry close-up and pulls back over 45 seconds. Two styles alternate: one only zooms out, the other creeps back in now and then. Nothing is sharp until past the half-way point. Wait for green, then buzz. |
 | Closest Call | Every answer is a number. Closest guess wins. |
 | Phrase Fever | Take turns picking letters. Anyone can try to solve. Close spelling counts. |
 | Name That Decade | Something happened. In which decade? |
 | Word Scramble | Unscramble the word. First in wins 150, everyone else can still earn 40. Close spelling counts. |
 | Crillion | Everyone types one answer to the same question. The more obscure the answer, the more it is worth: Everybody says it 10, Common 30, Rare 60, Deep cut 85, One in a million 100. If two players type the same answer they split the points. The single most obscure answer in the room wins 50 extra. Spelling does not matter. A wrong answer scores zero. |
+| Weirdest Fruit | Everyone types a fruit. 260 fruits have a weirdness score from 1 to 100 (`src/fruit.js`); the weirdest wins 50 extra, the same fruit splits the points, and nothing can be said twice. Close spelling counts. |
 | Survey Says | Find the top 5 answers of 1,000 imaginary people. Wait for GO, then buzz. Three strikes and the next team can steal. |
 
 Questions do not repeat until a game's whole pool has been used. The TV remembers what it has shown, also across nights.
@@ -67,8 +70,8 @@ Questions do not repeat until a game's whole pool has been used. The TV remember
 - Phones talk to the TV through four free public message relays at once. Nothing is installed and nothing is stored on a server.
 - Close and sound-alike spelling is accepted in Crillion, Phrase Fever and Word Scramble. Words of three letters or fewer must be exact.
 - Crillion is judged by a built-in answer sheet for each question (`crillion` in `src/content.js`; the "how many people would say it" numbers are estimates written by hand, not a poll). An answer that is not on the sheet goes to the host's phone as Correct or Wrong. `judgeUrl` in `src/content.js` is a hook for a private AI judge; it is empty by default, so no AI is called.
-- The host character (Ace) talks using the TV browser's built-in voice. Some TV browsers have no voice; the words still show in the speech bubble.
-- Zoom In has 50 photographs (in `img/zoom/`). A game shows five, so it takes ten games before one repeats. The photographers and licences are in [CREDITS.md](CREDITS.md), and each credit shows under the picture once the answer is revealed (not before, so it cannot give the place away).
+- The host character (Ace) talks using the TV browser's built-in voice. Some TV browsers have none; then the host's phone shows a yellow bar, and one tap makes Ace speak from that phone.
+- Zoom Out has 50 photographs (in `img/zoom/`). A game shows five, so it takes ten games before one repeats. The photographers and licences are in [CREDITS.md](CREDITS.md), and each credit shows under the picture once the answer is revealed (not before, so it cannot give the place away).
 - The page is plain ES5 with flexbox so it also runs on older TV browsers.
 
 ## Files

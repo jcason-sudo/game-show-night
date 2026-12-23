@@ -58,3 +58,5 @@ The pictures were resized for the game. No other changes were made.
 # Host character
 
 Ace is the Astronaut from react-kawaii by Elizabet "Miuki Miu", MIT licence. [Source](https://github.com/elizabetdev/react-kawaii)
+
+The ten player characters are also from react-kawaii (MIT licence), recolored.

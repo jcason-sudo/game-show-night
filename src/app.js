@@ -1,4 +1,4 @@
-/* Game Show Night page logic: relay connection, TV screen, phone controller. */
+/* James's Game Show page logic: relay connection, TV screen, phone controller. */
 (function () {
   var qs = {};
   location.search.replace(/^\?/, '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) { qs[kv.substring(0, i)] = decodeURIComponent(kv.substring(i + 1)); } });
@@ -75,7 +75,7 @@
   function dotsHtml() { var s = '<span class="dots">'; net.conns.forEach(function (c) { s += '<i class="' + (c.up ? 'on' : '') + '"></i>'; }); return s + '</span>'; }
 
   /* ---------------- shared ---------------- */
-  var VERSION = 5;         // must match the engine's state version
+  var VERSION = 6;         // must match the engine's state version
   var S = null;            // latest public state
   var clockOff = 0;        // my clock minus the TV's clock
   function hnow() { var n = Date.now() - clockOff; if (S && S.paused && S.pat) { return S.pat; } return n; }
@@ -88,11 +88,17 @@
   function nth(n) { return n + (n === 1 ? 'st' : (n === 2 ? 'nd' : (n === 3 ? 'rd' : 'th'))); }
   function teamRank(t) { var r = 1; for (var i = 0; i < S.teams.length; i++) { if (S.teams[i].score > S.teams[t].score) { r++; } } return r; }
   function secs(ms) { return (Math.max(0, ms) / 1000).toFixed(2) + ' s'; }
+  function clockHtml() { return S.deadline ? '<div class="clock" data-secs="' + S.deadline + '" role="timer"></div>' : ''; }
+  function face(id, mood) { var p = S.players[id]; return p ? RC.charSvg(p.av, p.col, mood) : ''; }
   function timerHtml(len) { return S.deadline ? '<div class="timer"><i data-dl="' + S.deadline + '" data-len="' + len + '"></i></div>' : ''; }
 
-  /* Zoom In: a real photograph that starts close up and soft, then pulls back very slowly and comes into focus.
-     Two layers move together: a small soft copy underneath and the sharp photo fading in on top, so only
-     transform and opacity change from frame to frame (smooth even on a slow TV browser). */
+  /* Zoom Out: a real photograph that starts as a tight, blurry close-up, then pulls back slowly and comes into focus.
+     Four copies of the photo sit on top of each other, from a smear to sharp, and fade in one after another, so only
+     transform and opacity change from frame to frame (smooth even on a slow TV browser).
+     Two styles: 'out' only pulls back; 'tease' creeps back in (and blurs again) a few times on the way out. */
+  var ZLAYERS = [['zb', 0.05, 0.28], ['zs', 0.28, 0.54], ['zsharp', 0.54, 0.80]];   // when each clearer copy fades in, as a share of the way
+  function smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  function zoomEase(f, mode) { return mode === 'tease' ? Math.max(0, Math.min(1, f + 0.13 * Math.sin(f * Math.PI * 2 * 3.5) * Math.min(1, f * 3) * Math.min(1, (1 - f) * 2.5))) : f; }
   var zrev = { key: '', t0: 0 };
   function zoomF(now) {
     var t = S.paused && S.pat ? S.pat : now;
@@ -101,17 +107,17 @@
   function zoomDraw() {
     var el = document.getElementById('zimg');
     if (!el || !S || !S.z) { return; }
-    var now = Date.now(), z = S.z, f = zoomF(now), fr = el.parentNode;
+    var now = Date.now(), z = S.z, f = zoomEase(zoomF(now), z.mode), fr = el.parentNode;
     if (S.phase === 'zoom_reveal') {
       // pull back to the whole picture over two seconds instead of jumping
-      var from = S.zfrom != null ? S.zfrom : 1;
+      var from = S.zfrom != null ? zoomEase(S.zfrom, z.mode) : 1;
       if (zrev.key !== S.k) { zrev.key = S.k; zrev.t0 = now; }
       var u = Math.min(1, (now - zrev.t0) / 2000); u = 1 - (1 - u) * (1 - u) * (1 - u);
       f = from + (1 - from) * u;
     }
     var FW = fr.clientWidth, FH = fr.clientHeight;
     if (!FW || !FH) { return; }
-    var a = z.w / z.h, F = FW / FH, Z = 6 * Math.max(F / a, a / F);
+    var a = z.w / z.h, F = FW / FH, Z = 7 * Math.max(F / a, a / F);
     var sc = Math.pow(Z, 1 - f), g = (sc - 1) / (Z - 1);
     var tx = (FW / 2 - (el.offsetLeft + el.offsetWidth * z.fx / 100)) * g, ty = (FH / 2 - (el.offsetTop + el.offsetHeight * z.fy / 100)) * g;
     var tr = 'translate3d(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ')';
@@ -119,9 +125,10 @@
     el.style.webkitTransform = el.style.transform = tr;
     var sh = document.getElementById('zsharp');
     if (sh) {
-      var o = Math.max(0, Math.min(1, 0.15 + f / 0.4)); o = o * o * (3 - 2 * o);
-      if (!(sh.complete && sh.naturalWidth > 0)) { o = 0; }
-      sh.style.opacity = o.toFixed(3);
+      for (var zi = 0; zi < ZLAYERS.length; zi++) {
+        var L = document.getElementById(ZLAYERS[zi][0]); if (!L) { continue; }
+        L.style.opacity = (L.complete && L.naturalWidth > 0 ? smooth((f - ZLAYERS[zi][1]) / (ZLAYERS[zi][2] - ZLAYERS[zi][1])) : 0).toFixed(3);
+      }
       var zc = document.getElementById('zcredit'); if (zc) { zc.style.visibility = S.phase === 'zoom_reveal' ? 'visible' : 'hidden'; }
       var ld = document.getElementById('zload');
       if (ld) { ld.style.display = (sh.complete && sh.naturalWidth === 0) ? '' : 'none'; }
@@ -130,7 +137,7 @@
   function zoomPreload(list) {
     var i; RC._zpre = RC._zpre || {};
     for (i = 0; i < list.length; i++) {
-      if (!RC._zpre[list[i].id]) { var a = new Image(), b = new Image(); a.src = 'img/zoom/' + list[i].id + '_s.jpg'; b.src = 'img/zoom/' + list[i].id + '.jpg'; RC._zpre[list[i].id] = [a, b]; }
+      if (!RC._zpre[list[i].id]) { RC._zpre[list[i].id] = ['_a', '_b', '_s', ''].map(function (x) { var im = new Image(); im.src = 'img/zoom/' + list[i].id + x + '.jpg'; return im; }); }
     }
   }
   (function zoomLoop() {
@@ -138,7 +145,7 @@
     if (window.requestAnimationFrame) { window.requestAnimationFrame(zoomLoop); } else { setTimeout(zoomLoop, 40); }
   })();
   /* Little emoji bursts: on the TV when something good or bad happens, on a phone when that player scores */
-  var BURST = { right: ['🎉', '⭐', '👏', '✨', '🎊', '💥'], ding: ['✨', '⭐', '👍'], win: ['🏆', '🎉', '🎊', '🥳', '⭐', '👑'], wrong: ['😬', '🙈', '💨'], strike: ['❌', '😬'], buzz: ['🔔'], fanfare: ['🎺', '✨'], join: ['👋'] };
+  var BURST = { right: ['🎉', '⭐', '👏', '✨', '🎊', '💥'], ding: ['✨', '⭐', '👍'], win: ['🏆', '🎉', '🎊', '🥳', '⭐', '👑'], wrong: ['😬', '🙈', '💨'], strike: ['❌', '😬'], buzz: ['🔔'], join: ['👋'] };
   function burst(kind, label) {
     try {
       var set = BURST[kind]; if (!set) { return; }
@@ -182,6 +189,8 @@
       if (open && el.className.indexOf('isopen') < 0) { el.className = el.className.replace(' wait', '') + ' isopen' + (el.getAttribute('data-go') ? ' go' : ''); if (on) { el.innerHTML = on; } }
       else if (!open && off && el.innerHTML !== off) { el.innerHTML = off; }
     }
+    els = document.querySelectorAll('[data-secs]');
+    for (i = 0; i < els.length; i++) { var sec = String(Math.max(0, Math.ceil((+els[i].getAttribute('data-secs') - now) / 1000))); if (els[i].innerHTML !== sec) { els[i].innerHTML = sec; els[i].className = 'clock' + (+sec <= 3 ? ' low' : ''); } }
     zoomDraw();
     if (S.z) {
       var zf = zoomF(now), zv = document.getElementById('zval');
@@ -189,11 +198,19 @@
     }
   }
 
+  /* The worked example that opens every game: a pretend question, the answers, and what happens */
+  function exampleHtml(ex) {
+    if (!ex) { return ''; }
+    var h = '<div class="ex"><h3>For example</h3><div class="exq">' + esc(ex.q) + '</div>';
+    if (ex.big) { h += '<div class="exbig">' + esc(ex.big) + '</div>'; }
+    if (ex.o) { h += '<div class="exo">'; for (var i = 0; i < ex.o.length; i++) { h += '<span' + (i === ex.ok ? ' class="ok"' : '') + '>' + esc(ex.o[i]) + '</span>'; } h += '</div>'; }
+    return h + '<p>' + esc(ex.t) + '</p></div>';
+  }
   /* ================================================================== */
   /* HOME                                                               */
   /* ================================================================== */
   function home() {
-    app.innerHTML = '<div class="home"><h1>Game Show Night</h1><p>Game shows for the whole family. The TV is the stage, every phone is a controller.</p>' +
+    app.innerHTML = '<div class="home"><h1>' + esc(C.show) + '</h1><p>The TV is the stage. Every phone is a buzzer.</p>' +
       '<button class="big red" data-a="tv" autofocus>This is the TV screen</button>' +
       '<p style="margin-top:26px">Playing on a phone?</p>' +
       '<input class="field" id="code" maxlength="4" placeholder="ROOM CODE" autocapitalize="characters" autocomplete="off">' +
@@ -222,7 +239,7 @@
     var qrMade = {};
     function qrFor(url) { if (!qrMade[url]) { try { var qr = qrcode(0, 'M'); qr.addData(url); qr.make(); qrMade[url] = qr.createSvgTag(6, 12); } catch (e) { qrMade[url] = ''; } } return qrMade[url]; }
     var JOINURL = HERE + '?r=' + ROOM + (qs.relay ? '&relay=' + qs.relay : '');
-    var lastFs = S.fs ? S.fs.id : 0;
+    var lastFs = S.fs ? S.fs.id : 0, lastTn = S.toastN ? S.toastN.id : 0;
 
     var bulbs = '<div class="bulbs">'; for (var bi = 0; bi < 24; bi++) { bulbs += '<i></i>'; } bulbs += '</div>';
     var rays = '<svg class="rays" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" preserveAspectRatio="none"><path fill="#4A2D1B" d="M640 300L-200 -40H80ZM640 300L300 -200H520ZM640 300L760 -200H980ZM640 300L1200 -40H1480ZM640 300L1500 260V480ZM640 300L1400 800H1120ZM640 300L840 900H560ZM640 300L160 800H-120ZM640 300L-220 480V260Z"/></svg>';
@@ -231,12 +248,13 @@
       '<div class="foot"><div class="host" id="host">' + RC.art.host + '</div><div class="bubble" id="bubble"></div><div class="joinbox" id="joinbox"></div></div>' +
       '<div class="avbox off" id="avbox"><video id="avvideo" autoplay playsinline muted></video><audio id="avaudio" autoplay></audio><div class="avdemo">' + RC.art.host + '</div><div class="avtag" id="avtag"></div></div>' +
       '<button class="menubtn" data-a="s_menu">Menu</button><div id="menu"></div><div id="pausel"></div><div id="xl"></div><div id="toast"></div>' +
-      '<div class="overlay" id="ov"><h1>Game Show Night</h1><p>Pick a game. Grab your phone. Play.</p><button data-a="s_unlock" id="ovb">Press OK to start</button></div></div>';
+      '<div class="overlay" id="ov"><div class="ovcast">' + [0, 1, 3, 9, 2].map(function (x, i) { return RC.charSvg(x, i, i === 2 ? 'joy' : 'happy'); }).join('') + '</div><h1>' + esc(C.show) + '</h1><p>Turn the volume up and grab your phone.</p><button data-a="s_unlock" id="ovb">Start the show</button></div></div>';
     try { document.getElementById('ovb').focus(); } catch (e) { }
 
     function publish() {
       dirty = false; lastPub = Date.now();
       S = E.state();
+      S.novox = unlocked && soundOn && (voiceState === 'fail' || !window.speechSynthesis) ? 1 : 0;   // tells the host's phone that this TV cannot talk
       S.now = Date.now(); lastSeq = Math.max(lastSeq + 1, S.now); S.seq = lastSeq;
       var json = JSON.stringify(S);
       netSend('state', json, true);
@@ -371,9 +389,17 @@
     }
 
     /* drawing */
+    function stepText() { // how far through the game we are; it lives in the top bar, not above every headline
+      var ph = S.phase, a = null, w = 'question';
+      if (/^vote_/.test(ph)) { a = S.q; } else if (/^ml_/.test(ph)) { a = S.ml; } else if (/^num_/.test(ph)) { a = S.nm; }
+      else if (/^cr_/.test(ph)) { a = S.cr; w = S.cr.fruit ? 'round' : 'question'; } else if (/^scr_/.test(ph)) { a = S.ws; w = 'word'; }
+      else if (/^zoom_/.test(ph)) { a = S.z; w = 'picture'; } else if (/^phrase_/.test(ph)) { a = S.ph; w = 'puzzle'; }
+      else if (/^feud_/.test(ph)) { a = S.f; w = 'survey'; } else if (ph === 'fam_q' || ph === 'fam_rv') { a = S.fq; w = 'person'; }
+      return a ? ', ' + w + ' ' + a.n + ' of ' + a.of : '';
+    }
     function topHtml() {
-      var sub = S.phase === 'lobby' ? 'Join on your phone' : (S.phase === 'menu' ? 'Pick a game' : (S.phase === 'final' ? 'Final score' : 'Game ' + S.round + ' &middot; ' + esc(S.rt || '')));
-      var mid = '<div class="logo">Game Show Night</div><div class="sub">' + sub + '</div>';
+      var sub = S.phase === 'lobby' ? 'Join on your phone' : (S.phase === 'menu' ? 'Pick a game' : (S.phase === 'final' ? 'Final score' : esc(S.rt || '') + stepText()));
+      var mid = '<div class="logo">' + esc(C.show) + '</div><div class="sub">' + sub + '</div>';
       function tm(t, small) { var ctrl = (S.turn && pteam(S.turn) === t) ? ' ctrl' : ''; return '<div class="tm t' + t + ctrl + (small ? ' sm' : '') + '"' + (small ? ' style="width:' + small + 'vw"' : '') + '><div class="tn">' + esc(tname(t)) + '</div><div class="ts">' + S.teams[t].score + '</div></div>'; }
       if (S.solo) { // no teams: the top bar shows who is first and second
         var rk = rankList();
@@ -393,8 +419,8 @@
       return h;
     }
     function ranksHtml(max) { // every player's own points, best first
-      var rk = rankList(), h = '<div class="ranks">';
-      for (var i = 0; i < rk.length && i < max; i++) { h += '<div class="rk"><b>' + (i + 1) + '</b><span class="t' + (S.solo ? (i === 0 ? 0 : 1) : rk[i].t) + 'c">' + esc(rk[i].n) + '</span><i>' + rk[i].pts + '</i></div>'; }
+      var rk = rankList(), h = '<div class="ranks' + (Math.min(max, rk.length) > 12 ? ' many' : '') + '">';
+      for (var i = 0; i < rk.length && i < max; i++) { h += '<div class="rk"><b>' + (i + 1) + '</b>' + face(rk[i].p, i === 0 ? 'joy' : (i > 1 && i === rk.length - 1 ? 'sad' : 'happy')) + '<span class="t' + (S.solo ? (i === 0 ? 0 : 1) : rk[i].t) + 'c">' + esc(rk[i].n) + '</span><i>' + rk[i].pts + '</i></div>'; }
       return h + '</div>';
     }
     function hostStepHtml() { // nobody runs the night yet: only the host code is shown
@@ -403,16 +429,17 @@
           '<p>Everyone else: wait. Your code comes next.</p>' + (S.order.length ? '<p>' + S.order.length + ' already in the room.</p>' : '') + '</div></div>';
     }
     function lobbyHtml() {
-      var cols = [], nth2 = 0, n = S.solo ? 2 : NT(), t;
+      var n = S.solo ? 1 : NT(), cols = [], t;
       for (t = 0; t < n; t++) { cols.push(''); }
-      S.order.forEach(function (pid) { var p = S.players[pid]; if (!p) { return; } cols[S.solo ? (nth2++ % 2) : (p.t < n ? p.t : 0)] += '<div class="chip' + ((Date.now() - p.seen) > 30000 ? ' off' : '') + '">' + esc(p.n) + (pid === S.boss ? ' <small>HOST</small>' : '') + '</div>'; });
-      var h = '<div class="lobby"><div class="qr">' + qrFor(JOINURL) + '<div class="url">' + esc(SHORT) + '</div><div class="code">' + ROOM + '</div></div><div class="teams">';
-      for (t = 0; t < n; t++) { h += '<div class="col t' + t + '"><h3>' + (S.solo ? (t ? 'No teams' : 'Players') : esc(tname(t))) + '</h3>' + cols[t] + '</div>'; }
-      return h + '</div></div><div class="lineup"><b>' + esc(pname(S.boss)) + '</b> is the host and starts the first game.</div>';
+      S.order.forEach(function (pid) { var p = S.players[pid]; if (!p) { return; } var t2 = S.solo || !(p.t < n) ? 0 : p.t; cols[t2] += '<div class="chip' + ((Date.now() - p.seen) > 30000 ? ' off' : '') + '">' + face(pid, 'happy') + '<span>' + esc(p.n) + (pid === S.boss ? ' <small>host</small>' : '') + '</span></div>'; });
+      var h = '<div class="lobby"><div class="qr">' + qrFor(JOINURL) + '<div class="url">' + esc(SHORT) + '</div><div class="code">' + ROOM + '</div></div>';
+      if (S.solo) { h += '<div class="cast' + (S.order.length > 9 ? ' many' : '') + '"><h3>' + (S.order.length === 1 ? '1 player so far' : S.order.length + ' players') + '</h3><div class="chips">' + cols[0] + '</div></div>'; }
+      else { h += '<div class="teams' + (S.order.length > 10 || n > 3 ? ' many' : '') + '">'; for (t = 0; t < n; t++) { h += '<div class="col t' + t + '"><h3>' + esc(tname(t)) + '</h3>' + cols[t] + '</div>'; } h += '</div>'; }
+      return h + '</div><div class="lineup">Scan, pick a character, and you are in. <b>' + esc(pname(S.boss)) + '</b> starts the first game.</div>';
     }
     function gmenuHtml() {
       var h = '<div class="h2">Pick a game</div><div class="gmenu">';
-      for (var i = 0; i < C.order.length; i++) { var k = C.order[i], n = S.played[k] || 0; h += '<button class="gtile' + (n ? ' done' : '') + '" data-a="s_game" data-v="' + k + '">' + esc(gameTitle(k)) + (n ? '<small>played</small>' : '') + '</button>'; }
+      for (var i = 0; i < C.order.length; i++) { var k = C.order[i], n = S.played[k] || 0, qn = S.queue.indexOf(k); h += '<button class="gtile' + (n ? ' done' : '') + (qn === 0 ? ' nextg' : '') + '" data-a="s_game" data-v="' + k + '">' + esc(gameTitle(k)) + (qn >= 0 ? '<small>' + (qn === 0 ? 'up next' : 'number ' + (qn + 1)) + '</small>' : (n ? '<small>played</small>' : '')) + '</button>'; }
       return h + '</div><div class="lineup">' + (S.boss ? '<b>' + esc(pname(S.boss)) + '</b> (the host) picks the game' : 'Pick here') + (S.short ? ' &middot; short games' : '') + ' &middot; ' + S.round + ' played so far</div>';
     }
     function waitHtml() { // names of players who are here but have not answered yet
@@ -420,12 +447,18 @@
       for (var i = 0; i < S.order.length; i++) { var p = S.players[S.order[i]]; if (p && now - p.seen < 30000 && !S.acted[S.order[i]]) { miss.push(p.n); } }
       return S.nv + ' answered' + (miss.length && miss.length <= 4 ? '. Waiting for ' + esc(miss.join(', ')) : '');
     }
+    /* Everyone in the room, side by side: bright and grinning once they have answered, dim until then */
+    function castHtml() {
+      var h = '', now = S.now || Date.now(), n = 0;
+      S.order.forEach(function (id) { var p = S.players[id]; if (!p || now - p.seen > 30000) { return; } n++; h += '<span class="' + (S.acted[id] ? 'in' : '') + '">' + face(id, S.acted[id] ? 'joy' : 'happy') + '<i>' + esc(p.n) + '</i></span>'; });
+      return '<div class="castrow' + (n > 10 ? ' many' : '') + '">' + h + '</div>';
+    }
     function voteHtml() {
-      var q = S.q, rv = S.phase === 'vote_reveal' ? S.rv : null, h = '<div class="tag">Question ' + q.n + ' of ' + q.of + '</div><div class="h2">' + esc(q.text) + '</div><div class="opts">';
+      var q = S.q, rv = S.phase === 'vote_reveal' ? S.rv : null, h = '<div class="h2">' + esc(q.text) + '</div><div class="opts">';
       for (var i = 0; i < q.o.length; i++) { h += '<div class="opt o' + i + (rv ? (rv.a === i ? ' win' : ' dim') : '') + '"><span class="l">' + 'ABCD'.charAt(i) + '</span>' + esc(q.o[i]) + (rv ? '<span class="n">' + rv.counts[i] + '</span>' : '') + '</div>'; }
       h += '</div>';
       if (rv) { h += '<div class="status">' + gainsHtml(rv) + (rv.fast ? ' &nbsp; Fastest: ' + esc(rv.fast) : '') + '</div>'; }
-      else { h += '<div class="status">' + waitHtml() + '</div>' + timerHtml(q.kind === 'tf' ? 16000 : 26000); }
+      else { h += castHtml() + '<div class="status">' + waitHtml() + '</div>' + timerHtml(q.kind === 'tf' ? 16000 : 26000); }
       return h;
     }
     function boardHtml() {
@@ -435,38 +468,44 @@
         for (var l = 0; l < 4; l++) { h += '<div class="bcell' + (S.board.used[c][l] ? ' used' : '') + '">' + ((l + 1) * 100) + '</div>'; }
         h += '</div>';
       }
-      var why = S.pickWhy === 'fast' ? 'Fastest on the last question, so you pick.' : (S.pickWhy === 'first' ? 'You start us off.' : 'Your turn to pick.');
-      return h + '</div><div class="status go">' + esc(pname(S.turn)).toUpperCase() + ', IT IS YOUR TURN</div><div class="pickwhy">' + why + ' Pick a category and points on your phone.</div>' + timerHtml(25000);
+      var why = S.pickWhy === 'fast' ? 'You got the last one right, so you pick.' : (S.pickWhy === 'first' ? 'You start us off.' : 'Your turn to pick.');
+      return h + '</div><div class="status go">' + face(S.turn, 'joy') + esc(pname(S.turn)) + ', pick a square</div><div class="pickwhy">' + why + ' Pick a category and points on your phone.</div>' + timerHtml(25000);
     }
     function clueHtml() {
-      var q = S.q, rv = S.phase === 'board_reveal' ? S.rv : null, h = '<div class="tag">' + esc(q.cat) + ' &middot; ' + q.val + '</div><div class="h2">' + esc(q.text) + '</div><div class="opts">';
+      var q = S.q, rv = S.phase === 'board_reveal' ? S.rv : null, h = '<div class="hint">' + esc(q.cat) + ' for ' + q.val + '</div><div class="h2">' + esc(q.text) + '</div><div class="opts">';
       for (var i = 0; i < q.o.length; i++) { h += '<div class="opt o' + i + (rv ? (rv.a === i ? ' win' : ' dim') : '') + '"><span class="l">' + 'ABCD'.charAt(i) + '</span>' + esc(q.o[i]) + (rv ? '<span class="n">' + rv.counts[i] + '</span>' : '') + '</div>'; }
       h += '</div>';
       if (rv) { h += '<div class="status">' + (rv.nok ? gainsHtml(rv) + ' &nbsp; Fastest: ' + esc(rv.fast) + ' +' + rv.bonus : 'Nobody got it') + '</div>'; }
-      else { h += '<div class="status">Everyone answers on their phone. ' + waitHtml() + '</div>' + timerHtml(26000); }
+      else { h += castHtml() + '<div class="status">Everyone answers on their phone. ' + waitHtml() + '</div>' + timerHtml(26000); }
       return h;
+    }
+    /* The green panel: who has the floor, the question "vote?", a clock, and who is next in line */
+    function votePanel(extra) {
+      var next = ''; (S.line || []).slice(0, 4).forEach(function (id) { next += '<span class="nx">' + face(id, 'happy') + esc(pname(id)) + '</span>'; });
+      return '<div class="floor"><div class="fface">' + face(S.turn, 'shocked') + '</div><div class="fname">' + esc(pname(S.turn)) + ',</div><div class="fvote">vote?</div>' + clockHtml() + (extra ? '<div class="fextra">' + extra + '</div>' : '') + '</div>' +
+        '<div class="nextup">' + (next ? '<b>Next in line</b>' + next : 'Nobody else in line yet') + '</div>';
     }
     function zoomSide() {
       var z = S.z, side;
       if (S.phase === 'zoom_reveal') { side = '<div class="answer">' + esc(S.rv.text) + '</div><div class="status">' + (S.rv.who ? '<span class="t' + S.rv.team + 'c">' + esc(S.rv.who) + '</span> +' + S.rv.val : 'No points') + '</div>'; }
-      else if (S.phase === 'zoom_ans') { side = '<div class="tag yel">Worth</div><div class="zval" id="zval"></div><div class="status">' + who(S.turn) + ' is answering' + (S.bzr && S.bzr.length ? '<br><small>fastest finger: ' + secs(S.bzr[0].dt) + '</small>' : '') + '</div>'; }
-      else if (S.bzw) { side = '<div class="tag yel">Worth</div><div class="zval" id="zval"></div><div class="status go">BUZZ!</div>'; }
-      else { side = '<div class="tag yel">Worth</div><div class="zval" id="zval"></div><div class="status wait" data-open="' + S.openAt + '" data-go="1" data-on="GO! Buzz when you know it" data-off="WAIT for GO...">WAIT for GO...</div><div class="pickwhy">Early buzz: lose 50</div>'; }
-      return '<div class="tag">Picture ' + z.n + ' of ' + z.of + '</div><br>' + side;
+      else if (S.phase === 'zoom_ans') { side = votePanel('for <b id="zval"></b> points'); }
+      else if (S.bzw) { side = '<div class="zval" id="zval"></div><div class="status go">BUZZ!</div><div class="pickwhy">Still time to get in line.</div>'; }
+      else { side = '<div class="zval" id="zval"></div><div class="zunit">points</div><div class="status wait" data-open="' + S.openAt + '" data-go="1" data-on="Green! Buzz!" data-off="Wait for green...">Wait for green...</div><div class="pickwhy">Before green: minus 50 and back of the line.</div>'; }
+      return side;
     }
     function zoomPic() {
       var z = S.z, F = 1.6, a = z.w / z.h, wp = a >= F ? 100 : 100 * a / F, hp = a >= F ? 100 * F / a : 100;
       var base = 'img/zoom/' + z.img;
       var box = 'left:' + ((100 - wp) / 2).toFixed(3) + '%;top:' + ((100 - hp) / 2).toFixed(3) + '%;width:' + wp.toFixed(3) + '%;height:' + hp.toFixed(3) + '%';
-      return '<div class="zf"><div class="zbg" style="background-image:url(' + base + '_s.jpg)"></div>' +
-        '<div class="zi" id="zimg" style="' + box + '"><img class="zphoto" src="' + base + '_s.jpg" alt=""><img class="zphoto zsharp" id="zsharp" src="' + base + '.jpg" alt="" style="opacity:0"></div>' +
+      return '<div class="zf"><div class="zbg" style="background-image:url(' + base + '_a.jpg)"></div>' +
+        '<div class="zi" id="zimg" style="' + box + '"><img class="zphoto" src="' + base + '_a.jpg" alt=""><img class="zphoto" id="zb" src="' + base + '_b.jpg" alt="" style="opacity:0"><img class="zphoto" id="zs" src="' + base + '_s.jpg" alt="" style="opacity:0"><img class="zphoto zsharp" id="zsharp" src="' + base + '.jpg" alt="" style="opacity:0"></div>' +
         '<div class="zload" id="zload" style="display:none">The picture did not load. Host: tap Skip.</div></div>' +
         '<div class="zcredit" id="zcredit" style="visibility:hidden">Photo: ' + esc(z.by) + (z.lic ? ', ' + esc(z.lic) : '') + ', via Wikimedia Commons</div>';
     }
     // the shell stays the same for the whole picture, so the photo is never rebuilt while it zooms
     function zoomHtml() { return '<div class="zwrap" data-img="' + S.z.img + S.z.n + '"><div class="zcol" id="zpic"></div><div class="zside" id="zsidebox"></div></div>'; }
     function phraseHtml() {
-      var m = S.ph.mask, h = '<div class="tag">Puzzle ' + S.ph.n + ' of ' + S.ph.of + ' &middot; Hint: ' + esc(S.ph.hint) + '</div><div class="phrase"><span class="word">';
+      var m = S.ph.mask, h = '<div class="hint">Hint: ' + esc(S.ph.hint) + '</div><div class="phrase"><span class="word">';
       for (var i = 0; i < m.length; i++) {
         var ch = m[i];
         if (ch === ' ') { h += '</span> <span class="word">'; }
@@ -489,16 +528,17 @@
       return h;
     }
     function feudHtml() {
-      var f = S.f, h = '<div class="tag' + (f.mult > 1 ? ' red' : '') + '">Survey ' + f.n + ' of ' + f.of + (f.mult > 1 ? ' &middot; DOUBLE POINTS' : '') + '</div><div class="h2">' + esc(f.q) + '</div><div class="fwrap"><div class="slots">';
+      var f = S.f, h = '<div class="h2">' + esc(f.q) + (f.mult > 1 ? ' <span class="dbl">Double points</span>' : '') + '</div><div class="fwrap"><div class="slots">';
       for (var i = 0; i < 5; i++) {
         var s = f.slots[i];
         h += s ? '<div class="slot shown' + (s.hit ? '' : ' missed') + '"><span class="no">' + (i + 1) + '</span>' + esc(s.text) + '<span class="vt">' + s.votes + ' said this</span><span class="pt">' + s.pts + '</span></div>' : '<div class="slot"><span class="no">' + (i + 1) + '</span></div>';
       }
       h += '</div><div class="fside"><div class="strikes">';
       for (var k = 0; k < 3; k++) { h += '<b class="' + (k < f.strikes ? 'x' : '') + '">X</b>'; }
-      h += '</div><div class="tag yel">Pot</div><div class="pot">' + f.pot + '</div>';
-      if (S.phase === 'feud_face') { h += S.bzw ? '<div class="status go">BUZZ!</div>' : '<div class="status wait" data-open="' + S.openAt + '" data-go="1" data-on="GO! BUZZ NOW!" data-off="WAIT for GO...">WAIT for GO...</div><div class="pickwhy">Early buzz: lose 50</div>'; }
-      else if (S.phase === 'feud_pick') { h += '<div class="status">' + who(S.turn) + ', pick an answer on your phone' + (f.mode !== 'face' && f.nx ? '<br><small>Next up if that is right: ' + esc(f.nx) + '. A miss passes to the next team.</small>' : '') + (f.mode === 'face' && S.bzr && S.bzr.length ? '<br><small>fastest finger: ' + secs(S.bzr[0].dt) + '</small>' : '') + '</div>'; }
+      h += '</div>' + (S.phase === 'feud_pick' && f.mode === 'face' ? '' : '<div class="pot">' + f.pot + '<small> points found</small></div>');
+      if (S.phase === 'feud_face') { h += S.bzw ? '<div class="status go">BUZZ!</div>' : '<div class="status wait" data-open="' + S.openAt + '" data-go="1" data-on="Green! Buzz!" data-off="Wait for green...">Wait for green...</div><div class="pickwhy">Before green: minus 50 and back of the line.</div>'; }
+      else if (S.phase === 'feud_pick' && f.mode === 'face') { h += votePanel(''); }
+      else if (S.phase === 'feud_pick') { h += '<div class="status">' + who(S.turn) + ', pick an answer on your phone' + (f.mode !== 'face' && f.nx ? '<br><small>Next up if that is right: ' + esc(f.nx) + '. A miss passes to the next team.</small>' : '') + '</div>'; }
       else { h += '<div class="status">' + (S.rv.solo ? 'Board finished' : 'Board finished. Points were scored as each answer was found.') + '</div>'; }
       return h + '</div></div>' + (S.phase === 'feud_pick' ? timerHtml(f.mode === 'steal' ? 25000 : (f.mode === 'face' ? 14000 : 18000)) : '');
     }
@@ -513,9 +553,12 @@
       if (!S.boss && (ph === 'lobby' || ph === 'menu')) { return hostStepHtml(); }
       if (ph === 'lobby') { return lobbyHtml(); }
       if (ph === 'menu') { return gmenuHtml(); }
-      if (ph === 'intro') { var how = ''; S.intro.how.forEach(function (x) { how += '<div>' + esc(x) + '</div>'; }); return '<div class="tag red">Game ' + S.intro.n + '</div><div class="h1">' + esc(S.intro.title) + '</div><div class="how">' + how + '</div>' + timerHtml(20000); }
+      if (ph === 'intro') {
+        var how = ''; S.intro.how.forEach(function (x) { how += '<div>' + esc(x) + '</div>'; });
+        return '<div class="h1">' + esc(S.intro.title) + '</div><div class="intro"><div class="how">' + how + '</div>' + exampleHtml(S.intro.ex) + '</div>' + timerHtml(S.intro.ms || 20000);
+      }
       if (ph === 'vote_q' || ph === 'vote_reveal') { return voteHtml(); }
-      if (ph === 'ml_q') { return '<div class="tag">Question ' + S.ml.n + ' of ' + S.ml.of + '</div><div class="h2">' + esc(S.ml.text) + '</div><div class="status">Vote on your phone. ' + waitHtml() + '</div>' + timerHtml(26000); }
+      if (ph === 'ml_q') { return '<div class="h2 lone">' + esc(S.ml.text) + '</div>' + castHtml() + '<div class="status">Vote on your phone. ' + waitHtml() + '</div>' + timerHtml(26000); }
       if (ph === 'ml_reveal') {
         var tl = ''; S.rv.top.forEach(function (x) { tl += (tl ? ', ' : '') + esc(x.n) + ' ' + x.c; });
         return '<div class="h2">' + esc(S.ml.text) + '</div><div class="answer">' + (S.rv.win.length ? esc(S.rv.win.join(' and ')) : 'No votes') + '</div><div class="tally">' + tl + '</div>' +
@@ -524,18 +567,18 @@
       if (ph === 'fam_in') {
         var fd = S.fam && S.fam.done ? S.fam.done : [], fdh = '';
         for (var fi = 0; fi < fd.length; fi++) { fdh += '<span class="famin">' + esc(fd[fi]) + '</span>'; }
-        return '<div class="tag">Know Your Family</div><div class="h2">Type one true thing about yourself<br>that most people here do not know</div><div class="famlist">' + (fdh || '<span class="famwait">Nobody yet</span>') + '</div><div class="status">' + waitHtml().replace('answered', 'sent in') + '</div>' + timerHtml(150000);
+        return '<div class="h2 lone">Type one true thing about yourself<br>that most people here do not know</div>' + castHtml() + '<div class="status">' + waitHtml().replace('answered', 'sent in') + '</div>' + timerHtml(150000);
       }
       if ((ph === 'fam_q' || ph === 'fam_rv') && S.fq) {
         var fq = S.fq, frv = ph === 'fam_rv' ? S.rv : null;
-        var fh = '<div class="tag">Person ' + fq.n + ' of ' + fq.of + '</div><div class="h2">Which one is true about <span class="t' + (S.solo ? 1 : fq.t) + 'c">' + esc(fq.name) + '</span>?</div><div class="opts fam">';
+        var fh = '<div class="h2">Which one is true about <span class="t' + (S.solo ? 1 : fq.t) + 'c">' + esc(fq.name) + '</span>?</div><div class="opts fam">';
         for (var fo = 0; fo < fq.o.length; fo++) { fh += '<div class="opt o' + fo + (frv ? (frv.a === fo ? ' win' : ' dim') : '') + '"><span class="l">' + 'ABCD'.charAt(fo) + '</span><span class="ft">' + esc(fq.o[fo]) + '</span>' + (frv ? '<span class="n">' + frv.counts[fo] + '</span>' : '') + '</div>'; }
         fh += '</div>';
         if (frv) { fh += '<div class="status">' + (frv.voters ? frv.nok + ' of ' + frv.voters + ' knew it' + (frv.bonus ? ' &nbsp;&middot;&nbsp; ' + esc(fq.name) + ' fooled ' + frv.fooled + ': +' + frv.bonus : '') + (S.solo ? '' : '<br>' + gainsHtml(frv)) : 'Nobody voted') + '</div>'; }
         else { fh += '<div class="status">' + esc(fq.name) + ' does not vote. ' + waitHtml() + '</div>' + timerHtml(44000); }
         return fh;
       }
-      if (ph === 'num_q') { return '<div class="tag">Question ' + S.nm.n + ' of ' + S.nm.of + '</div><div class="h2">' + esc(S.nm.text) + '</div><div class="status">Type your best guess. ' + waitHtml() + '</div>' + timerHtml(30000); }
+      if (ph === 'num_q') { return '<div class="h2 lone">' + esc(S.nm.text) + '</div>' + castHtml() + '<div class="status">Type your best guess. ' + waitHtml() + '</div>' + timerHtml(30000); }
       if (ph === 'num_reveal') {
         var nl = ''; S.rv.list.forEach(function (x) { nl += (nl ? ', ' : '') + '<span class="t' + x.t + 'c">' + esc(x.n) + '</span> ' + esc(x.v); });
         return '<div class="h2">' + esc(S.nm.text) + '</div><div class="answer">' + esc(S.rv.a) + '</div><div class="tally">' + nl + '</div>' +
@@ -545,36 +588,37 @@
         var letters = ph === 'scr_q' ? S.ws.mix : S.rv.text, lh = '';
         for (var li = 0; li < letters.length; li++) { lh += '<span class="lt xl' + (ph === 'scr_reveal' ? ' new' : '') + '">' + letters.charAt(li) + '</span>'; }
         var done = S.ws.done.length ? 'Solved: ' + esc(S.ws.done.join(', ')) : 'Type the word on your phone';
-        return '<div class="tag">Word ' + S.ws.n + ' of ' + S.ws.of + ' &middot; Hint: ' + esc(S.ws.hint) + '</div><div class="phrase"><span class="word">' + lh + '</span></div><div class="status">' + (ph === 'scr_reveal' && !S.ws.done.length ? 'Nobody got it' : done) + '</div>' + (ph === 'scr_q' ? timerHtml(35000) : '');
+        return '<div class="hint">Hint: ' + esc(S.ws.hint) + '</div><div class="phrase"><span class="word">' + lh + '</span></div><div class="status">' + (ph === 'scr_reveal' && !S.ws.done.length ? 'Nobody got it' : done) + '</div>' + (ph === 'scr_q' ? timerHtml(35000) : '');
       }
       if (ph === 'board_pick') { return boardHtml(); }
       if (ph === 'board_q' || ph === 'board_reveal') { return clueHtml(); }
       if (ph === 'zoom_q' || ph === 'zoom_ans' || ph === 'zoom_reveal') { return zoomHtml(); }
       if (ph === 'phrase_turn' || ph === 'phrase_solve' || ph === 'phrase_reveal') { return phraseHtml(); }
       if (ph === 'feud_face' || ph === 'feud_pick' || ph === 'feud_reveal') { return feudHtml(); }
-      if (ph === 'cr_q') { return '<div class="tag">Question ' + S.cr.n + ' of ' + S.cr.of + '</div><div class="h2">' + esc(S.cr.text) + '</div><div class="status">Type the most obscure right answer you can. ' + waitHtml() + '</div>' + timerHtml(46000); }
+      if (ph === 'cr_q') { return '<div class="h2 lone">' + esc(S.cr.text) + '</div>' + (S.cr.used && S.cr.used.length ? '<div class="used2">Already said: ' + esc(S.cr.used.join(', ')) + '</div>' : '') + castHtml() + '<div class="status">' + (S.cr.fruit ? 'Type it on your phone. Close spelling counts. ' : 'Type the most obscure right answer you can. ') + waitHtml() + '</div>' + timerHtml(46000); }
       if (ph === 'cr_judge' || ph === 'cr_reveal') {
-        var rows = S.cr.rows, two = rows.length > 6, ch = '<div class="h2">' + esc(S.cr.text) + '</div><div class="crl' + (two ? ' two' : '') + '">';
-        for (var ci = 0; ci < rows.length && ci < 12; ci++) {
+        var rows = S.cr.rows, two = rows.length > 6, three = rows.length > 12, ch = '<div class="h2">' + esc(S.cr.text) + '</div><div class="crl' + (three ? ' three' : (two ? ' two' : '')) + '">';
+        for (var ci = 0; ci < rows.length && ci < 18; ci++) {
           var r = rows[ci], right;
           if (r.st === 'ask') { right = '<i class="ask">judge?</i>'; }
           else if (ph === 'cr_judge') { right = '<i class="ask">...</i>'; }
-          else if (r.st === 'ok') { right = '<small>' + esc(r.tier) + (r.dup > 1 ? ', split ' + r.dup + ' ways' : '') + (r.crown ? ' +50 crown' : '') + '</small><i>' + r.pts + '</i>'; }
+          else if (r.st === 'ok') { right = '<small>' + (three && r.crown ? '' : esc(r.tier)) + (r.dup > 1 ? ', split ' + r.dup + ' ways' : '') + (r.crown ? (three ? '' : ', ') + '+50 crown' : '') + '</small><i>' + r.pts + '</i>'; }
           else { right = '<small>' + esc(r.why || 'not accepted') + '</small><i class="bad">0</i>'; }
           ch += '<div class="crr' + (ph === 'cr_reveal' && r.st !== 'ok' ? ' out' : '') + '"><span class="t' + (S.solo ? 1 : r.t) + 'c">' + esc(r.n) + '</span><b>' + esc(r.text) + (ph === 'cr_reveal' && r.st === 'ok' && r.name.toLowerCase() !== String(r.text).toLowerCase().replace(/^\s+|\s+$/g, '') ? ' <em>= ' + esc(r.name) + '</em>' : '') + '</b>' + right + '</div>';
         }
         ch += '</div>';
         if (ph === 'cr_judge') { return ch + '<div class="status go">The judge is deciding</div>' + timerHtml(75000); }
-        return ch + '<div class="status">' + (S.rv.allSame ? 'Everybody said the same thing. ' : (S.rv.who ? 'Most obscure: ' + esc(S.rv.who) + '. ' : '')) + (S.solo ? '' : gainsHtml(S.rv)) + '</div>';
+        return ch + '<div class="status">' + (S.rv.allSame ? 'Everybody said the same thing. ' : (S.rv.who ? (S.cr.fruit ? 'Weirdest: ' : 'Most obscure: ') + esc(S.rv.who) + '. ' : '')) + (S.solo ? '' : gainsHtml(S.rv)) + '</div>';
       }
-      if (ph === 'round_end') { return '<div class="tag">Scores after</div><div class="h2">' + esc(S.re.title) + '</div>' + (S.solo ? '' : barsHtml()) + ranksHtml(S.solo ? 12 : (NT() > 3 ? 3 : 6)); }
+      if (ph === 'round_end') { return '<div class="h2">Scores after ' + esc(S.re.title) + '</div>' + (S.solo ? '' : barsHtml()) + ranksHtml(S.solo ? 18 : (NT() > 3 ? 3 : 6)); }
       if (ph === 'final') {
         var conf = '', cols = ['#F0643A', '#5BC0EB', '#F9D648', '#7BD389'];
         for (var i = 0; i < 28; i++) { conf += '<div class="conf" style="left:' + ((i * 37) % 100) + '%;background:' + cols[i % 4] + ';-webkit-animation-delay:' + ((i * 0.23) % 3.4) + 's;animation-delay:' + ((i * 0.23) % 3.4) + 's"></div>'; }
         var f = S.fin;
-        if (f.solo) { return conf + '<div class="h1">' + (f.tie ? 'A tie at the top!' : '<span class="t0c">' + esc(f.champ) + '</span> wins!') + '</div>' + ranksHtml(12) + '<div class="status">' + (f.king ? 'Fastest buzzer: ' + esc(f.king) + ' (' + f.kingN + ')' : '') + '</div>'; }
+        var champ = rankList()[0];
+        if (f.solo) { return conf + (champ && !f.tie ? '<div class="champ">' + face(champ.p, 'joy') + '</div>' : '') + '<div class="h1">' + (f.tie ? 'A tie at the top!' : '<span class="t0c">' + esc(f.champ) + '</span> wins!') + '</div>' + ranksHtml(15) + '<div class="status">' + (f.king ? 'Busiest at the buzzer: ' + esc(f.king) + ', ' + f.kingN + (f.kingN === 1 ? ' turn' : ' turns') : '') + '</div>'; }
         return conf + '<div class="h1">' + (f.winner < 0 ? 'It is a tie!' : '<span class="t' + f.winner + 'c">' + esc(tname(f.winner)) + '</span> win!') + '</div>' + barsHtml() + ranksHtml(NT() > 3 ? 3 : 6) +
-          '<div class="status">' + (f.king ? 'Fastest buzzer: ' + esc(f.king) + ' (' + f.kingN + ')' : '') + '</div>';
+          '<div class="status">' + (f.king ? 'Busiest at the buzzer: ' + esc(f.king) + ', ' + f.kingN + (f.kingN === 1 ? ' turn' : ' turns') : '') + '</div>';
       }
       return '';
     }
@@ -588,8 +632,11 @@
         if (E._private && E._private().zs) { zoomPreload(E._private().zs); }
         put('zpic', zoomPic()); put('zsidebox', zoomSide());
       }
-      put('bubble', esc(S.phase === 'lobby' || !S.say.text ? (S.boss ? 'Scan the code with your phone camera to join. ' + pname(S.boss) + ' is the host.' : 'Host, scan the code with your phone camera to take control.') : S.say.text));
-      if (S.fs && S.fs.id !== lastFs) { lastFs = S.fs.id; cache.toast = null; put('toast', '<div class="toast">' + esc(S.fs.n) + ' buzzed before GO. Minus 50.</div>'); }
+      put('bubble', esc(S.phase === 'intro' ? 'Rules first, then a quick example.' + (S.boss ? ' ' + pname(S.boss) + ' can start as soon as you are ready.' : '') : S.phase === 'lobby' || !S.say.text ? (S.boss ? 'Scan the code with your phone camera to join. ' + pname(S.boss) + ' is the host.' : 'Host, scan the code with your phone camera to take control.') : S.say.text));
+      var stg = document.getElementById('stage'), floorOpen = S.phase === 'zoom_ans' || (S.phase === 'feud_pick' && S.f && S.f.mode === 'face');
+      if (stg) { stg.className = 'stage' + (floorOpen ? ' green' : ''); }
+      if (S.fs && S.fs.id !== lastFs) { lastFs = S.fs.id; cache.toast = null; put('toast', '<div class="toast">' + esc(S.fs.n) + ' tapped before green: minus 50 and back of the line</div>'); }
+      if (S.toastN && S.toastN.id !== lastTn) { lastTn = S.toastN.id; cache.toast = null; put('toast', '<div class="toast">' + esc(S.toastN.text) + '</div>'); }
       put('joinbox', 'Join at ' + esc(SHORT) + '<br>Room <b>' + ROOM + '</b><br>Relay ' + dotsHtml() + (net.up ? '' : ' connecting...') + (soundLine() ? '<br><span class="sline' + (voiceState === 'ok' && soundOn ? '' : ' bad') + '">' + soundLine() + '</span>' : ''));
       put('pausel', S.paused ? '<div class="paused">PAUSED</div>' : '');
       put('menu', menuOpen ? '<div class="menu">' +
@@ -653,7 +700,10 @@
   function phone() {
     var pid = lsGet('rc_pid'); if (!pid) { pid = rid(8); lsSet('rc_pid', pid); }
     if (qs.pid) { pid = qs.pid; } // for tests: several players in one browser
-    var ui = { name: lsGet('rc_name') || '', team: -1, joined: false, menu: false, sent: null, failK: '', rtt: 0, lastE: 0, ep: 0, h: '', confirm: '' };
+    var ui = { name: lsGet('rc_name') || '', team: -1, joined: false, menu: false, sent: null, failK: '', rtt: 0, lastE: 0, ep: 0, h: '', confirm: '', look: false };
+    ui.av = parseInt(lsGet('gn_av'), 10); ui.col = parseInt(lsGet('gn_col'), 10);
+    if (!(ui.av >= 0 && ui.av < RC.chars.length)) { ui.av = Math.floor(Math.random() * RC.chars.length); }
+    if (!(ui.col >= 0 && ui.col < RC.colors.length)) { ui.col = Math.floor(Math.random() * RC.colors.length); }
     if (qs.h) { lsSet('gn_h_' + ROOM, qs.h); }
     ui.h = qs.h || lsGet('gn_h_' + ROOM) || '';   // the host key, if this phone scanned the host code
     if (lsGet('rc_room') === ROOM && ui.name && !qs.pid) { ui.joined = true; ui.team = +lsGet('rc_team') || 0; ui.ep = +lsGet('gn_ep') || 0; }
@@ -661,7 +711,7 @@
     app.innerHTML = '<div class="ph"><div id="pbanner"></div><div id="ptop"></div><div id="pnote"></div><div class="pbody" id="pbody"></div><div id="psheet"></div><div id="pboss"></div></div>';
 
     function send(m) { m.p = pid; m.i = rid(10); netSend('in', JSON.stringify(m), false); } // a fresh id every time, so a retry is never mistaken for a duplicate
-    function hello() { if (ui.joined && ui.name) { var hm = { t: 'hello', name: ui.name, team: ui.team, ep: ui.ep, ts: Date.now(), rtt: ui.rtt }; if (ui.h) { hm.h = ui.h; } send(hm); } }
+    function hello() { if (ui.joined && ui.name) { var hm = { t: 'hello', name: ui.name, team: ui.team, ep: ui.ep, ts: Date.now(), rtt: ui.rtt, av: ui.av, col: ui.col }; if (ui.h) { hm.h = ui.h; } send(hm); } }
     function doAct(m, label) { m.k = S.k; m.n = 0; pending = { k: S.k, m: m, tries: 0 }; ui.sent = { k: S.k, label: label }; ui.failK = ''; send(m); render(); }
     function retry() { // keep sending the last tap until the TV shows it arrived
       if (!pending || !S) { return; }
@@ -710,11 +760,26 @@
     function sentHere() { return ui.sent && S && ui.sent.k === S.k ? ui.sent : null; }
     function buzzBtn() {
       var s = sentHere();
-      if (s) { return '<button class="buzz sent" disabled>BUZZED</button>'; }
-      if (ui.earlyUntil && Date.now() < ui.earlyUntil) { return '<button class="buzz sent" disabled>TOO EARLY<br>-50</button><p class="small">Wait for GO. You can buzz again in a moment.</p>'; }
-      return '<button class="buzz wait" data-a="buzz" data-open="' + (S.openAt || 0) + '" data-on="GO!" data-off="WAIT">WAIT</button><p class="small">Tap only after it turns green and says GO. Every early tap costs 50 points.</p>';
+      if (s) { return '<button class="buzz sent" disabled>IN LINE</button><p class="small">Look at the TV to see who goes first.</p>'; }
+      if (ui.earlyUntil && Date.now() < ui.earlyUntil) { return '<button class="buzz mash" data-a="mash">TOO EARLY</button><p>Minus 50, and you go to the back of the line.</p><p class="small">Hands off for a moment. Every extra tap keeps you locked out longer.</p>'; }
+      return '<button class="buzz wait" data-a="buzz" data-open="' + (S.openAt || 0) + '" data-on="BUZZ" data-off="WAIT">WAIT</button><p class="small">Wait for green, then tap once. You do not have to be first: whoever has had the fewest turns goes first.</p>';
     }
-    function earlyHtml() { return '<h2>Too early!</h2><p>You tapped before GO and lose 50 points.</p>' + watch(); }
+    /* Somebody else has the floor. Everyone who has not had a go can still get in line behind them. */
+    function lineHtml() {
+      var at = (S.line || []).indexOf(pid), h = '<div class="pface">' + face(S.turn, 'shocked') + '</div><h2>' + esc(pname(S.turn)) + ' is voting</h2>';
+      if (S.locked[pid]) { return h + '<p>You have had your go at this one.</p>' + watch(); }
+      if (at >= 0) { return h + '<div class="inline">You are ' + (at ? 'number ' + (at + 1) + ' in line' : 'next in line') + '</div><p>Get your answer ready.</p>'; }
+      if (sentHere()) { return h + '<div class="inline">Getting you in line...</div>'; }
+      return h + '<p>Think they will get it wrong?</p><button class="pbtn go" data-a="line">Get in line</button>';
+    }
+    /* pick a character and a colour */
+    function lookHtml() {
+      var h = '<div class="looks">', i;
+      for (i = 0; i < RC.chars.length; i++) { h += '<button class="look' + (i === ui.av ? ' sel' : '') + '" data-a="av" data-v="' + i + '" aria-label="' + esc(RC.chars[i].n) + '">' + RC.charSvg(i, ui.col, i === ui.av ? 'joy' : 'happy') + '</button>'; }
+      h += '</div><div class="cols">';
+      for (i = 0; i < RC.colors.length; i++) { h += '<button class="colr' + (i === ui.col ? ' sel' : '') + '" data-a="col" data-v="' + i + '" style="background:' + RC.colors[i] + '" aria-label="Color ' + (i + 1) + '"></button>'; }
+      return h + '</div>';
+    }
     function teamBtns(action, cur) {
       var h = '';
       for (var t = 0; t < NT(); t++) { h += '<button class="pbtn c tb' + t + (cur === t ? ' sel' : '') + '" data-a="' + action + '" data-v="' + t + '">' + esc(tname(t)) + '</button>'; }
@@ -724,11 +789,11 @@
     function watch(extra) { return '<div class="watch">Eyes on the TV</div>' + (extra ? '<p>' + extra + '</p>' : ''); }
 
     function joinHtml() {
-      var top = '<h2>Join Game Show Night</h2><p>Room ' + ROOM + (ui.h ? ' &middot; you are the host' : '') + '</p>' +
-        '<input class="field" id="nm" maxlength="14" placeholder="Your first name" value="' + esc(ui.name) + '" autocomplete="off">';
+      var top = '<h2>' + (ui.h ? 'You are the host' : 'Who are you?') + '</h2>' +
+        '<input class="field" id="nm" maxlength="14" placeholder="Your first name" value="' + esc(ui.name) + '" autocomplete="off"><p>Pick your character</p>' + lookHtml();
       var hk = (!S.boss && !ui.h) ? '<input class="field sm" id="hk" maxlength="8" placeholder="Host code (host only)" autocomplete="off" autocapitalize="none" autocorrect="off">' : '';
-      if (S.solo) { return top + hk + '<button class="pbtn go" data-a="join">I am in</button>'; }   // no teams tonight: a name is all we need
-      return top + '<p>Pick your team</p>' + teamBtns('team', ui.team) + hk + '<button class="pbtn go" data-a="join"' + (ui.team < 0 ? ' disabled' : '') + '>I am in</button>';
+      if (S.solo) { return top + hk + '<button class="pbtn go" data-a="join">Join the show</button>'; }   // no teams tonight: a name is all we need
+      return top + '<p>Pick your team</p>' + teamBtns('team', ui.team) + hk + '<button class="pbtn go" data-a="join"' + (ui.team < 0 ? ' disabled' : '') + '>Join the show</button>';
     }
     function modeHtml() {
       var h = '<h3 class="big3">Teams tonight</h3><div class="half modes">';
@@ -768,8 +833,15 @@
       return h + '</p>';
     }
     function pickerHtml() {
-      var h = '<h3 class="big3">Tap a game to start it</h3><div class="glist">';
-      for (var i = 0; i < C.order.length; i++) { var k = C.order[i], n = S.played[k] || 0; h += '<button class="pbtn gbig' + (n ? ' done' : '') + '" data-a="c_play" data-v="' + k + '"><span>' + esc(gameTitle(k)) + '</span>' + (n ? '<small>played</small>' : '') + '</button>'; }
+      var q = S.queue || [], h = '', qi;
+      if (q.length) { // the running order the host lined up
+        h += '<button class="pbtn go" data-a="c_play" data-v="' + q[0] + '">Start ' + esc(gameTitle(q[0])) + '</button><h3 class="big3">Tonight\'s running order</h3>';
+        for (qi = 0; qi < q.length; qi++) {
+          h += '<div class="qrow"><b>' + (qi + 1) + '</b><span>' + esc(gameTitle(q[qi])) + '</span><button data-a="c_q" data-v="up,' + q[qi] + '"' + (qi ? '' : ' disabled') + '>Up</button><button data-a="c_q" data-v="down,' + q[qi] + '"' + (qi < q.length - 1 ? '' : ' disabled') + '>Down</button><button data-a="c_q" data-v="del,' + q[qi] + '">Drop</button></div>';
+        }
+      }
+      h += '<h3 class="big3">' + (q.length ? 'All games' : 'Tap a game to start it') + '</h3><p class="small">Tap a name to play it now. Tap Line up to add it to tonight\'s running order.</p><div class="glist">';
+      for (var i = 0; i < C.order.length; i++) { var k = C.order[i], n = S.played[k] || 0; var inq = q.indexOf(k) >= 0; h += '<div class="grow"><button class="pbtn gbig' + (n ? ' done' : '') + '" data-a="c_play" data-v="' + k + '"><span>' + esc(gameTitle(k)) + '</span>' + (n ? '<small>played</small>' : '') + '</button><button class="lineupb' + (inq ? ' on' : '') + '" data-a="c_q" data-v="' + (inq ? 'del,' : 'add,') + k + '">' + (inq ? 'Lined up' : 'Line up') + '</button></div>'; }
       h += '</div><button class="pbtn plain c' + (S.short ? ' sel' : '') + '" data-a="c_short">Short games: ' + (S.short ? 'on' : 'off') + '</button>';
       h = S.phase === 'lobby' ? teamSetupHtml() + h : h + teamSetupHtml();   // before the first game, teams come first
       if (S.round > 0) { h += '<button class="pbtn plain c" data-a="c_end">Finish the night and show the winner</button>'; }
@@ -784,15 +856,15 @@
     function lobbyHtml() {
       var m = me(), lists = [], t, isBoss = S.boss === pid;
       for (t = 0; t < NT(); t++) { lists.push(''); }
-      S.order.forEach(function (id) { var p = S.players[id]; if (p) { lists[S.solo ? 0 : (p.t < NT() ? p.t : 0)] += esc(p.n) + (id === S.boss ? ' (host)' : '') + '<br>'; } });
-      var h = '<h2>You are in, ' + esc(m.n) + '!</h2>' + (isBoss ? '' : '<p>' + (S.boss ? esc(pname(S.boss)) + ' is the host and will start the first game.' : 'Waiting for the host.') + '</p>');
+      S.order.forEach(function (id) { var p = S.players[id]; if (p) { lists[S.solo ? 0 : (p.t < NT() ? p.t : 0)] += '<span class="pchip">' + face(id, 'happy') + esc(p.n) + (id === S.boss ? ' (host)' : '') + '</span>'; } });
+      var h = '<div class="pface">' + face(pid, 'joy') + '</div><h2>You are in, ' + esc(m.n) + '!</h2>' + (ui.look ? lookHtml() + '<button class="pbtn plain c" data-a="look">Done</button>' : '<button class="pbtn plain c slim" data-a="look">Change my character</button>') + (isBoss ? '' : '<p>' + (S.boss ? esc(pname(S.boss)) + ' is the host and will start the first game.' : 'Waiting for the host.') + '</p>');
+      if (isBoss) { return h + '<p>You run the show. ' + (S.order.length === 1 ? 'Nobody else is in yet.' : S.order.length + ' players are in.') + ' Set up teams if you want them, then start a game.</p>' + pickerHtml(); }
       if (S.solo) { h += '<div class="plist"><b class="t0c">Players</b>' + lists[0] + '</div>'; }
       else {
         h += '<div class="plist">';
         for (t = 0; t < NT(); t++) { h += '<b class="t' + t + 'c">' + esc(tname(t)) + '</b>' + (lists[t] || '<span class="small">nobody yet</span>'); }
         h += '</div><p class="small">Want a different team? Tap it.</p>' + teamBtns('switch', m.t);
       }
-      if (isBoss) { h += '<h2>You are the host</h2><p>When everyone is in, set up teams if you want them, then tap a game. After each game you come back to this list.</p>' + pickerHtml(); }
       return h;
     }
     function bodyHtml() {
@@ -810,18 +882,21 @@
       }
       var lk;
       if (S.paused) { return '<h2>Paused</h2>' + watch(); }
-      if (ph === 'intro') { return '<h2>' + esc(S.intro.title) + '</h2>' + watch(); }
+      if (ph === 'intro') { return '<h2>' + esc(S.intro.title) + '</h2><ul class="phow">' + S.intro.how.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' + exampleHtml(S.intro.ex); }
       if (ph === 'vote_q') {
         lk = locked('Locked in'); if (lk) { return lk; }
         h = '<div class="q">' + esc(S.q.text) + '</div>';
         for (var i = 0; i < S.q.o.length; i++) { h += '<button class="pbtn o' + i + '" data-a="vote" data-v="' + i + '">' + 'ABCD'.charAt(i) + '. ' + esc(S.q.o[i]) + '</button>'; }
         return h;
       }
-      if (ph === 'vote_reveal') { return '<h2>Answer: ' + esc(S.q.o[S.rv.a]) + '</h2>' + watch(); }
+      if (ph === 'vote_reveal') {
+        var myA = ui.myA && ui.myA.r === S.round && ui.myA.n === S.q.n ? ui.myA.a : -1, gotIt = myA === S.rv.a;
+        return '<div class="pface">' + face(pid, gotIt ? 'joy' : 'sad') + '</div><h2>' + (myA < 0 ? 'No answer from you' : (gotIt ? 'You got it!' : 'Not this time')) + '</h2><p>The answer: ' + esc(S.q.o[S.rv.a]) + '</p>' + watch();
+      }
       if (ph === 'ml_q') {
         lk = locked('Vote locked in'); if (lk) { return lk; }
         h = '<div class="q">' + esc(S.ml.text) + '</div><div class="half">';
-        for (var w = 0; w < S.ml.who.length; w++) { h += '<button class="pbtn plain c who" data-a="mlv" data-v="' + esc(S.ml.who[w].p) + '">' + esc(S.ml.who[w].n) + '</button>'; }
+        for (var w = 0; w < S.ml.who.length; w++) { h += '<button class="pbtn plain c who" data-a="mlv" data-v="' + esc(S.ml.who[w].p) + '">' + face(S.ml.who[w].p, 'happy') + '<span>' + esc(S.ml.who[w].n) + '</span></button>'; }
         return h + '</div>';
       }
       if (ph === 'ml_reveal') { return '<h2>' + (S.rv.win.length ? esc(S.rv.win.join(' and ')) : 'No votes') + '</h2>' + watch(); }
@@ -836,9 +911,9 @@
       }
       if (ph === 'scr_reveal') { return '<h2>' + esc(S.rv.text) + '</h2>' + watch(); }
       if (ph === 'board_pick') {
-        var whyP = S.pickWhy === 'fast' ? ' was fastest on the last question, so ' : ' ';
+        var whyP = S.pickWhy === 'fast' ? ' got the last one right, so ' : ' ';
         if (!mine) { return '<h2>' + esc(pname(S.turn)) + ' is picking</h2><p>' + esc(pname(S.turn)) + whyP + 'picks the next question. Then everyone answers.</p>' + watch(); }
-        h = '<h2 class="turn">YOUR TURN, ' + esc(m.n) + '!</h2><p>' + (S.pickWhy === 'fast' ? 'You were fastest on the last question. ' : '') + 'Pick a category and a point value.</p><div class="tiles">';
+        h = '<h2 class="turn">Your turn, ' + esc(m.n) + '!</h2><p>' + (S.pickWhy === 'fast' ? 'You got the last one right. ' : '') + 'Pick a category and a point value.</p><div class="tiles">';
         for (var c = 0; c < S.board.cats.length; c++) {
           h += '<div class="tc"><div class="th">' + esc(S.board.cats[c]) + '</div>';
           for (var l = 0; l < 4; l++) { h += '<button data-a="tile" data-v="' + c + ',' + l + '"' + (S.board.used[c][l] ? ' disabled' : '') + '>' + ((l + 1) * 100) + '</button>'; }
@@ -852,14 +927,13 @@
         return '<p class="small">' + esc(S.q.cat) + ' for ' + S.q.val + '. Everyone answers. Take your time.</p><div class="q">' + esc(S.q.text) + '</div>' + optBtns(bo, 'ans');
       }
       if (ph === 'zoom_q') {
-        if (S.locked[S.solo ? pid : m.t]) { return '<h2>' + (S.solo ? 'You are locked out' : 'Your team is locked out') + '</h2>' + watch(S.solo ? 'The others get a try.' : 'The other team gets a try.'); }
-        if (S.early && S.early[pid]) { return earlyHtml(); }
+        if (S.locked[pid]) { return '<h2>You have had your go</h2>' + watch('The others are still looking.'); }
         return '<h2>What place is this?</h2>' + buzzBtn();
       }
       if (ph === 'zoom_ans') {
-        if (!mine) { return '<h2>' + esc(pname(S.turn)) + ' was fastest</h2>' + watch(); }
+        if (!mine) { return lineHtml(); }
         if (s) { return '<h2>' + esc(s.label) + '</h2>' + watch(); }
-        return '<h2>You were fastest! Now pick.</h2><p class="small">A wrong answer costs 50 points.</p><div class="gap"></div>' + optBtns(S.opts, 'ans');
+        return '<div class="mine"><h2>' + esc(m.n) + ', vote?</h2>' + clockHtml() + '</div>' + optBtns(S.opts, 'ans') + '<p class="small">Wrong or too slow costs 100 points.</p>';
       }
       if (ph === 'board_reveal') {
         var mineB = S.rv.fast === m.n;
@@ -884,11 +958,12 @@
         return '<h2>Type the whole phrase</h2><div class="pmask">' + esc(S.ph.mask.join('')) + '</div><input class="field" id="solve" autocomplete="off" autocapitalize="characters" placeholder="THE PHRASE" style="font-size:20px"><button class="pbtn go" data-a="solve">Solve</button><p class="small">Close spelling counts.</p>';
       }
       if (ph === 'phrase_reveal') { return '<h2>' + esc(S.rv.text) + '</h2>' + watch(); }
-      if (ph === 'feud_face') { if (S.early && S.early[pid]) { return earlyHtml(); } return '<div class="q">' + esc(S.f.q) + '</div>' + buzzBtn(); }
+      if (ph === 'feud_face') { return '<div class="q">' + esc(S.f.q) + '</div>' + buzzBtn(); }
       if (ph === 'feud_pick') {
+        if (!mine && S.f.mode === 'face') { return lineHtml(); }
         if (!mine) { return '<h2>' + esc(pname(S.turn)) + ' is choosing</h2>' + watch(pteam(S.turn) === m.t ? 'Help your teammate. Shout it out!' : ''); }
         if (s) { return '<h2>' + esc(s.label) + '</h2>' + watch(); }
-        h = '<h2>' + (S.f.mode === 'steal' ? 'Steal! One guess.' : 'What did most people say?') + '</h2><div class="q">' + esc(S.f.q) + '</div>';
+        h = '<div class="mine"><h2>' + esc(m.n) + ', vote?</h2>' + clockHtml() + '</div><div class="q">' + esc(S.f.q) + '</div>';
         for (var o = 0; o < S.f.o.length; o++) { if (S.f.tried.indexOf(o) < 0) { h += '<button class="pbtn plain c" data-a="fpick" data-v="' + o + '">' + esc(S.f.o[o]) + '</button>'; } }
         return h;
       }
@@ -910,7 +985,7 @@
       }
       if (ph === 'cr_q') {
         lk = locked('Answer locked in'); if (lk) { return lk; }
-        return '<div class="q">' + esc(S.cr.text) + '</div><p class="small">One answer. The most obscure right answer wins. Spelling does not matter. If someone else types the same thing, you split the points.</p><input class="field" id="crin" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Your answer"><button class="pbtn go" data-a="cr">Lock it in</button>';
+        return '<div class="q">' + esc(S.cr.text) + '</div>' + (S.cr.fruit ? '<p class="small">Spell it however you like. Same fruit as somebody else? You split the points.' + (S.cr.used.length ? ' Already said: ' + esc(S.cr.used.join(', ')) + '.' : '') + '</p>' : '<p class="small">One answer. The most obscure right answer wins. Spelling does not matter. If someone else types the same thing, you split the points.</p>') + '<input class="field" id="crin" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Your answer"><button class="pbtn go" data-a="cr">Lock it in</button>';
       }
       if (ph === 'cr_judge') {
         if (S.boss !== pid) { return '<h2>The judge is deciding</h2>' + watch(); }
@@ -928,11 +1003,11 @@
       if (ph === 'cr_reveal') {
         var mineR = null; S.cr.rows.forEach(function (r) { if (r.p === pid) { mineR = r; } });
         if (!mineR) { return '<h2>No answer from you</h2>' + watch(); }
-        return '<h2>' + (mineR.st === 'ok' ? mineR.pts + ' points' : '0 points') + '</h2><p>' + (mineR.st === 'ok' ? esc(mineR.name) + ': ' + esc(mineR.tier) + ', worth ' + mineR.base + '.' + (mineR.dup > 1 ? ' ' + mineR.dup + ' of you typed it, so the points are split.' : ' Nobody else in the room typed it.') + (mineR.crown ? ' Most obscure answer in the room: 50 extra!' : '') : esc(mineR.text) + ': ' + esc(mineR.why || 'not accepted.')) + '</p>' + watch();
+        return '<h2>' + (mineR.st === 'ok' ? mineR.pts + ' points' : '0 points') + '</h2><p>' + (mineR.st === 'ok' ? esc(mineR.name) + ': ' + esc(mineR.tier) + ', worth ' + mineR.base + '.' + (mineR.dup > 1 ? ' ' + mineR.dup + ' of you typed it, so the points are split.' : ' Nobody else in the room typed it.') + (mineR.crown ? (S.cr.fruit ? ' Weirdest in the room: 50 extra!' : ' Most obscure answer in the room: 50 extra!') : '') : esc(mineR.text) + ': ' + esc(mineR.why || 'not accepted.')) + '</p>' + watch();
       }
       if (ph === 'final') {
         var endBtn = S.boss === pid ? '<button class="pbtn go" data-a="c_again">New night, same players</button>' : '';
-        if (S.fin.solo) { return '<h2>' + (S.fin.tie ? 'A tie at the top!' : esc(S.fin.champ) + ' wins!') + '</h2><p>You finished number ' + myRank() + ' with ' + m.pts + ' points.</p>' + endBtn; }
+        if (S.fin.solo) { return '<div class="pface">' + face(pid, myRank() === 1 ? 'joy' : 'happy') + '</div><h2>' + (S.fin.tie ? 'A tie at the top!' : esc(S.fin.champ) + ' wins!') + '</h2><p>You finished number ' + myRank() + ' with ' + m.pts + ' points.</p>' + endBtn; }
         return '<h2>' + (S.fin.winner < 0 ? 'A tie!' : esc(tname(S.fin.winner)) + ' win!') + '</h2><p>You scored ' + m.pts + ' points. That makes you number ' + myRank() + ' of ' + S.order.length + '.</p>' + endBtn;
       }
       return watch();
@@ -946,8 +1021,9 @@
       else if (!net.up) { ban = '<div class="banner">Connecting to the game...</div>'; }
       else if (stale) { ban = '<div class="banner">Reconnecting to the TV...</div>'; }
       else if (ui.rtt > 2500) { ban = '<div class="banner">This phone has a slow connection. Move closer to the Wi-Fi.</div>'; }
+      else if (S && S.boss === pid && S.novox && !ui.pvoice) { ban = '<button class="banner" data-a="p_voice">The TV browser has no voice. Tap here and Ace speaks from this phone.</button>'; }
       put('pbanner', ban);
-      put('ptop', m ? '<div class="ptop t' + (S.solo ? 1 : m.t) + '"><span class="pill">' + esc(m.n) + (S.solo ? '' : ', ' + esc(tname(m.t))) + '</span><span class="sc">' + (S.solo ? m.pts + ' pts' : (NT() === 2 ? S.teams[0].score + ' to ' + S.teams[1].score : S.teams[m.t].score + ' &middot; ' + nth(teamRank(m.t)))) + '</span></div>' : '<div class="ptop tn"><span class="sc">Game Show Night</span><span>Room ' + ROOM + '</span></div>');
+      put('ptop', m ? '<div class="ptop t' + (S.solo ? 1 : m.t) + '"><span class="pill">' + face(pid, 'happy') + esc(m.n) + (S.solo ? '' : ', ' + esc(tname(m.t))) + '</span><span class="sc">' + (S.solo ? m.pts + ' pts' : (NT() === 2 ? S.teams[0].score + ' to ' + S.teams[1].score : S.teams[m.t].score + ' &middot; ' + nth(teamRank(m.t)))) + '</span></div>' : '<div class="ptop tn"><span class="sc">' + esc(C.show) + '</span><span>Room ' + ROOM + '</span></div>');
       // do not redraw a screen with a text box while someone is typing in it
       var wr = S && S.phase === 'scr_q' && S.wr ? (S.wr[pid] || 0) : 0;
       put('pnote', S && ui.failK && ui.failK === S.k ? '<div class="pnote bad">That did not reach the TV. Tap again.</div>' : (wr && !(S.acted && S.acted[pid]) ? '<div class="pnote bad">Not it. Try again. (' + wr + (wr === 1 ? ' try' : ' tries') + ')</div>' : ''));
@@ -959,7 +1035,7 @@
       var isBoss = S && S.boss === pid && !!m;
       var inGame = S && S.phase !== 'lobby' && S.phase !== 'menu' && S.phase !== 'final';
       var passive = S && /^intro$|_reveal$|^round_end$/.test(S.phase);
-      put('pboss', isBoss ? '<div class="bossbar">' + (inGame ? (passive ? '<button data-a="c_next">NEXT</button>' : '<button class="alt wide" data-a="c_next">Skip this one</button>') + '<button class="alt" data-a="c_pause">' + (S.paused ? 'Go' : 'Pause') + '</button>' : '') +
+      put('pboss', isBoss ? '<div class="bossbar">' + (inGame ? (passive ? '<button data-a="c_next">' + (S.phase === 'intro' ? 'Start now' : 'Next') + '</button>' : '<button class="alt wide" data-a="c_next">Skip this one</button>') + '<button class="alt" data-a="c_pause">' + (S.paused ? 'Go' : 'Pause') + '</button>' : '') +
         '<button class="alt' + (inGame ? '' : ' wide') + '" data-a="c_menu">' + (ui.menu ? 'Close' : (inGame ? 'Host' : 'Host controls: players, teams, restart')) + '</button></div>' : '');
       var sheet = '';
       if (isBoss && ui.menu) {
@@ -978,6 +1054,7 @@
           var sig = tnow - p.seen > 10000 ? 'no signal' : (p.rtt ? (p.rtt < 700 ? 'good signal' : (p.rtt < 2000 ? 'slow' : 'very slow')) : 'checking');
           sheet += '<div class="prow"><div class="pn"><b>' + esc(p.n) + '</b>' + (id === pid ? ' (you)' : '') + ' <small>' + p.pts + ' pts &middot; ' + sig + '</small></div><div class="pt">';
           if (!S.solo) { for (t = 0; t < NT(); t++) { sheet += '<button class="tdot tb' + t + (p.t === t ? ' on' : '') + '" data-a="c_move" data-v="' + esc(id) + ',' + t + '">' + esc(tname(t).substring(0, 6)) + '</button>'; } }
+          if (S.solo) { sheet += '<button class="tdot pm" data-a="c_adjp" data-v="' + esc(id) + ',-50">-50</button><button class="tdot pm" data-a="c_adjp" data-v="' + esc(id) + ',50">+50</button>'; }
           sheet += (id === pid ? '' : '<button class="tdot rm' + (ui.confirm === 'k' + id ? ' on' : '') + '" data-a="c_kick" data-v="' + esc(id) + '">' + (ui.confirm === 'k' + id ? 'Sure?' : 'Remove') + '</button>') + '</div></div>';
         });
         if (S.out) { for (var oid in S.out) { if (S.out.hasOwnProperty(oid)) { sheet += '<div class="prow"><div class="pn"><b>' + esc(S.out[oid]) + '</b> <small>removed</small></div><div class="pt"><button class="tdot" data-a="c_unkick" data-v="' + esc(oid) + '">Let back in</button></div></div>'; } } }
@@ -994,6 +1071,9 @@
       var ae2 = document.activeElement;
       if (ae2 && ae2.tagName === 'INPUT' && /^tn\d$/.test(ae2.id) && sheet) { /* typing a team name: do not redraw */ } else {
       put('psheet', sheet); }
+      var myVote = S && m && !S.paused && S.turn === pid && (S.phase === 'zoom_ans' || S.phase === 'feud_pick') && !sentHere(), shell = document.querySelector('.ph');
+      if (shell) { shell.className = 'ph' + (myVote ? ' myvote' : ''); }
+      if (myVote && ui.buzzedK !== S.k) { ui.buzzedK = S.k; try { if (navigator.vibrate) { navigator.vibrate([120, 60, 120]); } } catch (e10) { } }
       tickUI();
     }
     var GUARD = { ans: 1, vote: 1, mlv: 1, fpick: 1, tile: 1, c_next: 1, c_crj: 1, famv: 1 };
@@ -1005,6 +1085,13 @@
       // A choice that shows up under a finger that was already tapping does not count: half a second of grace.
       if (GUARD[a] && Date.now() - (cache.pbodyAt || 0) < 550) { return; }
       if (a === 'team') { el = document.getElementById('nm'); if (el) { ui.name = el.value; } ui.team = +v; cache.pbody = null; put('pbody', bodyHtml()); return; }
+      if (a === 'av' || a === 'col') {
+        el = document.getElementById('nm'); if (el && !ui.joined) { ui.name = el.value; }
+        ui[a] = +v; lsSet('gn_' + a, v); if (ui.joined) { hello(); }
+        cache.pbody = null; put('pbody', bodyHtml()); return;
+      }
+      if (a === 'look') { ui.look = !ui.look; render(); return; }
+      if (a === 'mash') { ui.earlyUntil = Date.now() + 2500; setTimeout(render, 2600); return; }   // still hammering: still locked
       if (a === 'join') {
         el = document.getElementById('nm'); var name = (el ? el.value : ui.name).replace(/[<>]/g, '').replace(/^\s+|\s+$/g, '').substring(0, 14);
         if (!name) { if (el) { el.focus(); } return; }
@@ -1019,11 +1106,14 @@
       else if (a === 'switch') { ui.team = +v; lsSet('rc_team', String(ui.team)); send({ t: 'team', team: ui.team }); }
       else if (a === 'reload') { try { location.reload(true); } catch (e) { location.href = location.href; } return; }
       else if (!S) { return; }
-      else if (a === 'vote') { doAct({ t: 'vote', a: +v }, S.q.kind === 'mix' ? 'ABCD'.charAt(+v) : S.q.o[+v]); }
+      else if (a === 'vote') { ui.myA = { r: S.round, n: S.q.n, a: +v }; doAct({ t: 'vote', a: +v }, S.q.kind === 'mix' ? 'ABCD'.charAt(+v) : S.q.o[+v]); }
       else if (a === 'mlv') { doAct({ t: 'mlv', v: v }, 'Voted'); }
       else if (a === 'num') { el = document.getElementById('numin'); if (!el || el.value === '' || isNaN(parseFloat(el.value))) { if (el) { el.focus(); } return; } var nval = parseFloat(el.value); el.blur(); doAct({ t: 'num', v: nval }, String(nval)); }
       else if (a === 'word') { el = document.getElementById('wordin'); if (!el || !el.value) { if (el) { el.focus(); } return; } send({ t: 'word', k: S.k, n: 1, text: el.value }); el.value = ''; return; }
       else if (a === 'c_play') { ctl('play', { key: v }); try { window.scrollTo(0, 0); } catch (e) { } }
+      else if (a === 'c_q') { var qv = v.split(','); ctl('queue', { op: qv[0], key: qv[1] }); }
+      else if (a === 'c_adjp') { var apv = v.split(','); ctl('adjp', { p: apv[0], d: +apv[1] }); }
+      else if (a === 'line') { if (!sentHere()) { doAct({ t: 'buzz' }, 'In line'); } }
       else if (a === 'c_short') { ctl('short', { on: !S.short }); }
       else if (a === 'p_voice') {
         ui.pvoice = !ui.pvoice; ui.lastSay = S.say ? S.say.id : 0;
@@ -1067,10 +1157,10 @@
       render();
     }
     var lastTouch = 0;
-    app.addEventListener('touchstart', function (e) { var b = closest(e.target, 'data-a'); if (b && b.getAttribute('data-a') === 'buzz' && !b.disabled) { lastTouch = Date.now(); onAct(b); } });
+    app.addEventListener('touchstart', function (e) { var b = closest(e.target, 'data-a'); if (b && /^(buzz|mash)$/.test(b.getAttribute('data-a')) && !b.disabled) { lastTouch = Date.now(); onAct(b); } });
     app.addEventListener('click', function (e) {
       var b = closest(e.target, 'data-a'); if (!b || b.disabled) { return; }
-      if (b.getAttribute('data-a') === 'buzz' && Date.now() - lastTouch < 700) { return; }
+      if (/^(buzz|mash)$/.test(b.getAttribute('data-a')) && Date.now() - lastTouch < 700) { return; }
       onAct(b);
     });
     render();

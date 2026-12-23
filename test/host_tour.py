@@ -98,7 +98,7 @@ async def main():
         ok('TOO EARLY' in await others[1].inner_text('.buzz'), 'Leo sees TOO EARLY for a moment')
         await asyncio.sleep(2.8); ok(await others[1].query_selector('.buzz[data-a=buzz]') is not None, 'then Leo can buzz again')
         await others[1].screenshot(path='test/shots/host_09_leo_early.png'); await tv.screenshot(path='test/shots/host_10_tv_early.png')
-        await mia.wait_for_selector('.buzz.isopen', timeout=9000); await mia.screenshot(path='test/shots/host_11_mia_go.png'); await mia.tap('.buzz'); await asyncio.sleep(1.4)
+        await mia.wait_for_selector('.buzz.isopen', timeout=17000); await mia.screenshot(path='test/shots/host_11_mia_go.png'); await mia.tap('.buzz'); await asyncio.sleep(1.4)
         st = await S(); ok(st['phase'] == 'zoom_ans' and st['turn'] == 'u0', 'Mia waited for GO and gets to answer')
         await tv.screenshot(path='test/shots/host_12_tv_fastest.png')
         await panel(james); await tap(james, '.sheet [data-a=c_end]'); ok((await S())['phase'] == 'final', 'finished the night: winner screen')
