@@ -71,6 +71,8 @@ Questions do not repeat until a game's whole pool has been used. The TV remember
 - Close and sound-alike spelling is accepted in Crillion, Phrase Fever and Word Scramble. Words of three letters or fewer must be exact.
 - Crillion is judged by a built-in answer sheet for each question (`crillion` in `src/content.js`; the "how many people would say it" numbers are estimates written by hand, not a poll). An answer that is not on the sheet goes to the host's phone as Correct or Wrong. `judgeUrl` in `src/content.js` is a hook for a private AI judge; it is empty by default, so no AI is called.
 - The host character (Ace) talks using the TV browser's built-in voice. Some TV browsers have none; then the host's phone shows a yellow bar, and one tap makes Ace speak from that phone.
+- Changing his voice: on the owner's phone, **Host controls > Ace's voice > Next voice**. The list is whatever the browser on the speaking device offers; Microsoft Edge on a Windows laptop has the most natural British ones, and most TV browsers have few or none.
+- If the game page or the phones will not connect, a home filter such as NextDNS may be blocking it. Allow the game's address and the four relays listed as `BROKERS` in `src/app.js`.
 - Zoom Out has 50 photographs (in `img/zoom/`). A game shows five, so it takes ten games before one repeats. The photographers and licences are in [CREDITS.md](CREDITS.md), and each credit shows under the picture once the answer is revealed (not before, so it cannot give the place away).
 - The page is plain ES5 with flexbox so it also runs on older TV browsers.
 

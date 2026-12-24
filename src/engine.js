@@ -933,6 +933,7 @@ RC.createEngine = function (C, opts) {
     }
     else if (c === 'skip') { if (S.phase !== 'lobby' && S.phase !== 'final' && S.phase !== 'round_end') { roundEnd(now); } }
     else if (c === 'adj') { var t = parseInt(a.team, 10); var d2 = Math.max(-500, Math.min(500, parseInt(a.d, 10) || 0)); if (t >= 0 && t < NT()) { S.teams[t].score += d2; } }
+    else if (c === 'voice') { S.vstep = { id: (S.vstep ? S.vstep.id : 0) + 1, d: a.d < 0 ? -1 : 1, at: now }; }   // the TV flips to the next or previous voice
     else if (c === 'adjp') { var ap = pl(a.p), d3 = Math.max(-500, Math.min(500, parseInt(a.d, 10) || 0)); if (ap) { ap.pts += d3; } }
     else if (c === 'queue') { // the running order for tonight: add, drop, or move a game up or down
       var qk = clean(a.key, 12), qi = S.queue.indexOf(qk), op = clean(a.op, 6);
