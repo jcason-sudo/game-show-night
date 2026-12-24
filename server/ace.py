@@ -4,19 +4,24 @@
   POST /joke  {s, r, kind, sys}      r = plain-text report of what happened; answers with text and the first sentence as sound
   GET  /part  ?s=&id=&k=&i=          the next sentence, as MP3
   POST /say   {s, items}             reads short texts (a player's name) out loud
-  GET  /health                       is the voice loaded, and how much of today's money is left
-It never spends more than CAP dollars a day: every AI call and every second it is switched on is counted in a small table."""
+  GET  /health                       is it awake and is the voice loaded (nothing else)
+It never spends more than CAP dollars a day: every AI call and every second it is switched on is counted in a small table. If somebody keeps it awake after that, it switches itself off.
+
+Who can use it: only a TV that the owner's phone has let in. The phone proves itself with the owner's PIN (first one set within SETUP_UNTIL
+wins, six wrong tries lock it for 15 minutes). The service has no passwords or keys of its own: Azure vouches for it, and it may only
+call the AI models, use its own table, and stop itself. It runs without admin rights and gives strangers no details."""
 import urllib.error, base64, hashlib, hmac, json, os, re, secrets, subprocess, sys, threading, time, traceback, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime
 from zoneinfo import ZoneInfo
 E = os.environ.get
 HERE = os.path.dirname(os.path.abspath(__file__)); CAP = float(E('CAP', '3')); RATE = float(E('RATE_PER_SEC', '0.00012'))
-MODEL = E('MODEL', 'gpt-6.1-terra'); PIN_USD, POUT_USD = float(E('USD_IN', '1.5')), float(E('USD_OUT', '7.5'))   # dollars per million tokens; list price is 1 and 5, counted high on purpose
+SETUP = float(E('SETUP_UNTIL', '1e12')); SELF = E('SELF_ID', ''); MODEL = E('MODEL', 'gpt-6.1-terra'); PIN_USD, POUT_USD = float(E('USD_IN', '1.5')), float(E('USD_OUT', '7.5'))   # dollars per million tokens; list price is 1 and 5, counted high on purpose
 AOAI = E('AOAI', '').rstrip('/'); TABLE = E('TABLE', ''); TEST = E('TESTKEY', '')
 ORIGINS = E('ORIGINS', 'https://jcason-sudo.github.io').split(','); PERSONA = open(os.path.join(HERE, 'persona.txt')).read()
 voice = None; boot = 'starting'; started = time.time(); lock = threading.Lock(); tvs = {}; jobs = {}; rooms = {}; fails = []
 spend = {'day': '', 'usd': 0.0, 'saved': 0.0, 'loaded': False, 'err': ''}
+PKG = ['sherpa-onnx==1.13.8', 'numpy==2.5.5', 'scipy==1.18.1', 'lameenc==1.9.0', 'num2words==0.5.14', 'docopt==0.6.2', 'huggingface_hub==2.8.0']
 log = lambda *a: print(datetime.now().strftime('%H:%M:%S'), *a, flush=True)
 
 # ---------- signing in to Azure as this service itself (no keys stored anywhere) ----------
@@ -60,12 +65,18 @@ def add(usd):
             except Exception as x: spend['err'] = str(x)[:200]
 def left(): return max(0.0, CAP - 0.05 - spend['usd'])
 def may_spend(): return spend['loaded'] and not spend['err'] and left() > 0      # if the counter cannot be read or written, nothing is spent
+def switch_off(): # stops this web service itself; only the owner can start it again
+    if not SELF: return
+    try:
+        urllib.request.urlopen(urllib.request.Request('https://management.azure.com%s/stop?api-version=2025-01-01' % SELF, data=b'', method='POST', headers={'Authorization': 'Bearer ' + token('https://management.azure.com/')}), timeout=20); log('SWITCHED OFF: awake past the daily cap')
+    except Exception as x: log('switch off failed', x)
 def meter():
     last = started
     while True:
         n = time.time()
         try: add((n - last) * RATE)
         except Exception as x: log('meter', x)
+        if spend['usd'] > CAP + 0.10: switch_off(); time.sleep(120)      # the TV went quiet at the cap, so somebody else is keeping this awake
         last = n; time.sleep(15)
 
 # ---------- getting the voice ready (about a minute after the service wakes up) ----------
@@ -73,9 +84,9 @@ def prepare():
     global voice, boot
     try:
         if not E('VOICE_DIR'):
-            boot = 'installing'; subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--no-cache-dir', 'sherpa-onnx==1.13.8', 'scipy', 'lameenc', 'num2words', 'numpy', 'huggingface_hub'], check=True)
+            boot = 'installing'; subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--no-cache-dir', '--only-binary', ':all:', '--no-binary', 'docopt', '--target', '/tmp/site'] + PKG, check=True); sys.path.insert(0, '/tmp/site')
             boot = 'fetching the voice'; t = time.time(); from huggingface_hub import snapshot_download
-            d = snapshot_download('csukuangfj/kokoro-multi-lang-v1_0', local_dir='/tmp/kokoro', max_workers=16); log('voice files in %.0f s' % (time.time() - t))
+            d = snapshot_download('csukuangfj/kokoro-multi-lang-v1_0', revision=E('VOICE_REV') or None, local_dir='/tmp/kokoro', max_workers=16); log('voice files in %.0f s' % (time.time() - t))
         else: d = E('VOICE_DIR')
         boot = 'warming up'; sys.path.insert(0, HERE); from butler import Voice
         v = Voice(d, int(E('THREADS', '4'))); t = time.time(); b = v.mp3('Good evening. I am Ace, and I shall be your host.'); log('warm: %.2f s for a %d byte line' % (time.time() - t, len(b)))
@@ -124,18 +135,23 @@ def tv_ok(s):
         except Exception: return False
     return tvs[h] > time.time()
 
+hits = {}
+def busy(who, most): # too many requests in the last minute?
+    n = time.time(); q = hits.setdefault(who, []); q[:] = [t for t in q if t > n - 60]; q.append(n)
+    if len(hits) > 500: hits.clear()
+    return len(q) > most
 class H(BaseHTTPRequestHandler):
-    protocol_version = 'HTTP/1.1'
+    protocol_version = 'HTTP/1.1'; timeout = 25; server_version = 'ace'; sys_version = ''
     def log_message(self, *a): pass
     def out(self, code, o, ct='application/json'):
         b = o if isinstance(o, bytes) else json.dumps(o).encode(); g = self.headers.get('Origin', '')
-        self.send_response(code); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(b))); self.send_header('Cache-Control', 'no-store')
+        self.send_response(code); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(b))); self.send_header('Cache-Control', 'no-store'); self.send_header('X-Content-Type-Options', 'nosniff')
         if g in ORIGINS: self.send_header('Access-Control-Allow-Origin', g); self.send_header('Vary', 'Origin')
         self.end_headers(); self.wfile.write(b)
     def info(self): return {'ready': voice is not None, 'boot': boot, 'up': int(time.time() - started), 'left': round(left(), 2), 'cap': CAP, 'ok': may_spend(), 'model': MODEL, 'err': spend['err']}
     def do_GET(self):
         p = urllib.parse.urlparse(self.path); q = {k: v[0] for k, v in urllib.parse.parse_qs(p.query).items()}
-        if p.path == '/health': return self.out(200, self.info())
+        if p.path == '/health': return self.out(200, {'ready': voice is not None, 'boot': 'failed' if boot.startswith('failed') else boot, 'up': int(time.time() - started)})
         if p.path == '/part' and tv_ok(q.get('s')):
             j = jobs.get(q.get('id')); b = wait(j, (q.get('k'), int(q.get('i', '0') or 0)), 15) if j else None
             return self.out(200, b, 'audio/mpeg') if b else self.out(404, {'e': 'none'})
@@ -143,19 +159,20 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             n = int(self.headers.get('Content-Length') or 0)
-            if n > 20000: self.close_connection = True; return self.out(413, {'e': 'big'})
-            d = json.loads(self.rfile.read(n) or b'{}'); getattr(self, 'p_' + self.path.strip('/').split('?')[0], lambda d: self.out(404, {'e': 'no'}))(d)
+            if n < 0 or n > 20000: self.close_connection = True; return self.out(413, {'e': 'big'})
+            d = json.loads(self.rfile.read(n) or b'{}'); {'/open': self.p_open, '/joke': self.p_joke, '/say': self.p_say}.get(self.path, lambda d: self.out(404, {'e': 'no'}))(d if isinstance(d, dict) else {})
         except BrokenPipeError: pass
-        except Exception as x: log('error', self.path, x); self.out(500, {'e': str(x)[:200]})
+        except Exception as x: log('error', self.path, x); self.out(500, {'e': 'error'})
     def p_open(self, d):
         ok = False; now = time.time(); test = TEST and hmac.compare_digest(str(d.get('test', '')), TEST)
         if test or (d.get('dev') and dev_ok(d['dev'])): ok = True
         elif d.get('pin'):
             fails[:] = [f for f in fails if f > now - 900]
-            if len(fails) >= 6: return self.out(429, {'e': 'wait'})
+            if len(fails) >= 6 or busy('open', 20): return self.out(429, {'e': 'wait'})
             pin = str(d['pin'])
-            if not re.fullmatch(r'\d{4,12}', pin): return self.out(400, {'e': 'digits'})
+            if not re.fullmatch(r'\d{6,12}', pin): return self.out(400, {'e': 'digits'})
             r = row('pin', 'owner')
+            if not r and now > SETUP: return self.out(403, {'e': 'closed'})
             if not r: salt = secrets.token_hex(8); row('pin', 'owner', {'salt': salt, 'hash': hashlib.scrypt(pin.encode(), salt=salt.encode(), n=16384, r=8, p=1).hex()}); ok = True; log('PIN set')
             else: ok = hmac.compare_digest(r['hash'], hashlib.scrypt(pin.encode(), salt=r['salt'].encode(), n=16384, r=8, p=1).hex())
             if not ok: fails.append(now)
@@ -167,7 +184,8 @@ class H(BaseHTTPRequestHandler):
         self.out(200, o)
     def gate(self, d):
         if not tv_ok(d.get('s')): self.out(403, {'e': 'tv'}); return False
-        if voice is None: self.out(503, {'e': 'waking', 'boot': boot}); return False
+        if busy(sha(str(d['s'])), 40): self.out(429, {'e': 'slow'}); return False
+        if voice is None: self.out(503, {'e': 'waking'}); return False
         if not may_spend(): self.out(402, {'e': 'cap'}); return False
         return True
     def p_joke(self, d):
@@ -185,5 +203,6 @@ class H(BaseHTTPRequestHandler):
         self.out(200, {'a': [base64.b64encode(voice.mp3(re.sub(r'[<>\[\]{}*_#]', '', str(x))[:220]) or b'').decode() for x in list(d.get('items', []))[:8]]})
 
 if __name__ == '__main__':
+    if os.getuid() == 0 and E('TABLE'): os.environ['HOME'] = '/tmp'; os.setgroups([]); os.setgid(65534); os.setuid(65534)     # give up admin rights before doing anything
     threading.Thread(target=meter, daemon=True).start(); threading.Thread(target=prepare, daemon=True).start()
     log('listening'); ThreadingHTTPServer(('0.0.0.0', int(E('PORT', '8080'))), H).serve_forever()
