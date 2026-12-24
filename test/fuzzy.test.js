@@ -1,7 +1,7 @@
 /* Spelling does not have to be perfect. This file checks that close and sound-alike answers pass,
    that clearly different words do not, and that every Crillion answer still finds itself. */
 var fs = require('fs'), path = require('path'), assert = require('assert');
-var src = ['content.js', 'fruit.js', 'engine.js'].map(function (f) { return fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'); }).join('\n');
+var src = ['content.js', 'engine.js'].map(function (f) { return fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'); }).join('\n');
 var RC = new Function('module', src + '\nreturn RC;')({});
 var E = RC.createEngine(RC.content, {}), near = E._near, crMatch = E._crMatch, C = RC.content;
 function n(s) { return s.toLowerCase().replace(/[^a-z0-9]/g, ''); }
@@ -45,8 +45,3 @@ C.crillion.forEach(function (it) {
 });
 assert.strictEqual(cross.length, 0, 'look-alike from another sheet accepted: ' + cross.join(', '));
 console.log('OK: ' + yes.length + ' misspellings accepted, ' + no.length + ' different words refused, ' + count + ' Crillion answers and spellings checked');
-// every fruit, and every other name for it, is recognised as itself
-var wrongFruit = [];
-C.fruit.a.forEach(function (x) { [x[0]].concat(x[2]).forEach(function (name) { var r = crMatch(C.fruit, name); if (r.st !== 'ok' || r.name !== x[0]) { wrongFruit.push(name + ' -> ' + (r.name || r.why || r.st)); } }); });
-assert.strictEqual(wrongFruit.length, 0, wrongFruit.join(', '));
-console.log('OK: ' + C.fruit.a.length + ' fruits recognised by every name');

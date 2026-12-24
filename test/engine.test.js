@@ -2,7 +2,7 @@
 var path = require('path');
 var FACTS = ['i lived in eight countries', 'I play football and im a famous soccer player', 'My dog once ate my passport', 'I can play the ukulele', 'i have never eaten a tomato', 'I WAS ON TV WHEN I WAS SIX', 'I am scared of clowns', 'I broke my leg skiing', 'I worked as a clown for one summer', 'I once met the pope'];
 var fs = require('fs');
-var src = ['content.js', 'fruit.js', 'spell.js', 'engine.js'].map(function (f) { return fs.readFileSync(path.join(__dirname, '../src', f), 'utf8'); }).join('\n');
+var src = ['content.js', 'spell.js', 'engine.js'].map(function (f) { return fs.readFileSync(path.join(__dirname, '../src', f), 'utf8'); }).join('\n');
 var RC = new Function('module', src + '\nreturn RC;')(undefined);
 var assert = require('assert');
 
@@ -383,9 +383,9 @@ console.log('OK: 300 simulated games finished (team and solo play; 5-game, 4-gam
   ['Afghanistan', 'Brazil', 'Texas', 'Narnia', 'Kenya', 'Japan'].forEach(function (w) { assert.strictEqual(E._crMatch(eu, w).st, 'no', w + ' is not in Europe'); });
   ['Belgium', 'belgum', 'Lichtenstein', 'San Marino', 'Georgia'].forEach(function (w) { assert.strictEqual(E._crMatch(eu, w).st, 'ok', w + ' is in Europe'); });
   assert.ok(E._crMatch(eu, 'San Marino').said < E._crMatch(eu, 'Belgium').said, 'San Marino is more obscure than Belgium');
-  var fr = C.fruit;
-  assert.strictEqual(E._crMatch(fr, 'Afghanistan').st, 'no', 'a country is not a fruit');
-  assert.strictEqual(E._crMatch(fr, 'Zzyzx berry').st, 'ask', 'an unknown fruit still goes to the host');
+  var bd = C.crillion.filter(function (x) { return /bird/i.test(x.q); })[0];
+  assert.strictEqual(E._crMatch(bd, 'Afghanistan').st, 'no', 'a country is not a bird');
+  assert.strictEqual(E._crMatch(bd, 'Zzyzx warbler').st, 'ask', 'an unknown bird still goes to the host');
   C.crillion.forEach(function (x) { if (x.closed) { x.no.forEach(function (w) { assert.strictEqual(E._crMatch(x, w[0]).st, 'no'); }); } });
   console.log('OK: no teams by default, host sets up teams; Crillion refuses wrong answers on complete lists');
 })();
@@ -419,3 +419,6 @@ console.log('OK: 300 simulated games finished (team and solo play; 5-game, 4-gam
   assert.ok(Date.now() - t0 < 3000, 'spelling fix is fast enough for a TV browser');
   console.log('OK: typed facts get their spelling fixed; names, places and Spanish or Portuguese words are left alone');
 })();
+
+/* a TV that was saved in the middle of a game that no longer exists comes back at the game list */
+(function () { var E = RC.createEngine(C, {}); E.init('T', 1); var d = JSON.parse(E.dump()); d.S.cur = 'fruit'; d.S.phase = 'cr_q'; d.S.queue = ['fruit', 'vote']; assert.ok(E.load(JSON.stringify(d))); assert.strictEqual(E.state().phase, 'menu'); assert.deepStrictEqual(E.state().queue, ['vote']); console.log('OK: removed games do not break a saved night'); })();

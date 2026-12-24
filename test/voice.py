@@ -20,7 +20,7 @@ async def main():
         ok('Guy' in await p.inner_text('.sheet'), 'the phone shows the new voice'); await p.locator('[data-a=c_voice]').first.scroll_into_view_if_needed(); await p.screenshot(path='test/shots/voice_phone.png')
         await asyncio.sleep(.6); await p.click('[data-a=c_voice][data-v="-1"]'); await asyncio.sleep(1.2); ok('Ryan' in (await tv.evaluate('SAID'))[-1][0], 'Previous voice goes back')
         await p.click('[data-a=p_voice]'); await asyncio.sleep(.8); ok('Ryan' in (await p.evaluate('SAID'))[-1][0], 'Ace can speak from the phone'); await p.click('[data-a=c_voice][data-v="1"]'); await asyncio.sleep(.6); ok('Guy' in (await p.evaluate('SAID'))[-1][0], 'and the phone voice changes too')
-        await p.locator('.sheet [data-a=c_menu]').last.click(); await asyncio.sleep(.6); n = len(await tv.evaluate('SAID')); await p.click('[data-a=c_play][data-v=fruit]'); await asyncio.sleep(1.2); part = (await tv.evaluate('SAID'))[n:]
+        await p.locator('.sheet [data-a=c_menu]').last.click(); await asyncio.sleep(.6); n = len(await tv.evaluate('SAID')); await p.click('[data-a=c_play][data-v=zoom]'); await asyncio.sleep(1.2); part = (await tv.evaluate('SAID'))[n:]
         ok(len(part) > 3 and max(len(x[1]) for x in part) < 230, 'the long rules are spoken in %d short pieces' % len(part)); ok(not errs, 'no page errors ' + str(errs[:3])); await br.close()
     sys.exit(1 if fails else 0)
 asyncio.run(main())

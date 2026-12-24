@@ -911,7 +911,7 @@ RC.content = {
   rounds: [
     { key: 'vote', title: 'Everybody Votes', how: ['One question, four choices. Everyone answers on their own phone.', 'Every right answer scores 100.', 'The fastest right answer earns 20 extra.'],
       ex: { q: 'Which animal says moo?', o: ['Cow', 'Cat', 'Uncle Bob', 'Duck'], ok: 0, t: 'You tap Cow: 100 points. You tap Uncle Bob: no points, but we all understand.' } },
-    { key: 'likely', title: 'Most Likely To', how: ['No trivia. Vote for the person in this room who fits best.', 'You score 100 when you vote with the biggest group.', 'Yes, you can vote for yourself.'],
+    { key: 'likely', title: 'Most Likely To', note: 'Best for family who know each other well', how: ['This one is best for family members who know each other well.', 'No trivia. Vote for the person in this room who fits best.', 'You score 100 when you vote with the biggest group.', 'Yes, you can vote for yourself.'],
       ex: { q: 'Who is most likely to burn toast?', o: ['Mia: 6 votes', 'Leo: 2 votes'], ok: 0, t: 'Six of you said Mia, so those six score 100 each. Mia scores a smoke alarm.' } },
     { key: 'fam', title: 'Know Your Family', how: ['Type one true thing about yourself that most people here do not know.', 'The game hides it among three made-up ones. Everybody votes for the true one.', 'Pick the truth and score 100. You also score for everyone your own fact fools.'],
       ex: { q: 'Which one is true about Leo?', o: ['I have milked a goat.', 'I once met a queen.', 'I can juggle five eggs.', 'I was born on a boat.'], ok: 0, t: 'Leo typed the goat one. If you spotted it, 100 points. If he fooled you, Leo scores.' } },
@@ -931,12 +931,10 @@ RC.content = {
       ex: { q: 'Hint: it goes woof', big: 'O D G', t: 'Type DOG. First one in wins 150. If you typed GOD, that is a different game.' } },
     { key: 'crillion', title: 'Crillion', how: ['Everyone types one answer to the same question. Spelling does not matter.', 'The more obscure your answer, the more it scores. The most obscure in the room wins 50 extra.', 'Type the same as someone else and you split the points. A wrong answer scores zero.'],
       ex: { q: 'Name a U.S. state capital.', o: ['Mia: Boston, 10', 'Leo: Pierre, 85 + 50', 'Dad: Miami, 0'], ok: 1, t: 'Boston is right but everybody knows it. Pierre is wonderfully obscure. Miami is not a capital, Dad.' } },
-    { key: 'fruit', title: 'Weirdest Fruit', how: ['Everyone types a fruit. The weirdest one wins. Close spelling counts.', 'Every fruit has a weirdness score from 1 to 100. The weirdest in the room wins 50 extra.', 'Same fruit as somebody else? You split the points.', 'Three rounds, and nobody can use a fruit that has already been said.'],
-      ex: { q: 'Name a fruit.', o: ['Mia: apple, 2', 'Leo: rambootan, 64 + 50', 'Dad: carrot, 0'], ok: 1, t: 'Apple is a snooze. Rambutan is spelled wrong and still wins. And Dad, a carrot is a root.' } },
     { key: 'feud', title: 'Survey Says', how: ['We asked 1,000 imaginary people. Find their top 5 answers.', 'Wait for green, then buzz to get in line. Whoever has had the fewest turns goes first.', 'A right answer scores and the next teammate picks. A wrong answer passes the turn.', 'Three strikes ends the board. The last survey is worth double.'],
       ex: { q: 'Name something you find in a fridge.', o: ['1. Milk: 90 points', '2. Eggs: 50 points', 'Socks: strike!'], ok: 0, t: 'Pick Milk and you score 90. Pick Socks and you get a strike and a very long look from me.' } }
   ],
-  order: ['zoom', 'fruit', 'vote', 'likely', 'fam', 'board', 'feud', 'crillion', 'phrase', 'tf', 'num', 'decade', 'scramble'],
+  order: ['zoom', 'vote', 'likely', 'fam', 'board', 'feud', 'crillion', 'phrase', 'tf', 'num', 'decade', 'scramble'],
   /* Set this to a private judge address to let an AI model rule on Crillion answers that are not on the sheet. */
   judgeUrl: '',
   /* true = answers that are not on the sheet go to the host's phone to judge. James does not want to judge, so: false. */

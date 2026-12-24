@@ -654,6 +654,9 @@ button.banner { border: 0; width: 100%; font-family: 'Barlow', sans-serif; font-
 .crl.three .crr span { width: 35%; padding-right: 0.6vw; -webkit-box-sizing: border-box; box-sizing: border-box; text-overflow: ellipsis; }
 .castrow i { white-space: normal; }
 .toast { width: 40vw; margin-left: -20vw; font-size: 2.9vh; padding: 1.4vh 1vw; }
+.glist .pbtn.gbig { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.gbig em { width: 100%; text-align: left; font-family: Barlow, sans-serif; font-style: normal; font-weight: 600; font-size: 15px; line-height: 1.2; color: #BFD3D0; }
+.glist .pbtn.gbig em { color: #24505F; } .glist .pbtn.gbig.done em { color: #BFD3D0; }
 </style>
 </head>
 <body>
@@ -3947,7 +3950,7 @@ RC.content = {
   rounds: [
     { key: 'vote', title: 'Everybody Votes', how: ['One question, four choices. Everyone answers on their own phone.', 'Every right answer scores 100.', 'The fastest right answer earns 20 extra.'],
       ex: { q: 'Which animal says moo?', o: ['Cow', 'Cat', 'Uncle Bob', 'Duck'], ok: 0, t: 'You tap Cow: 100 points. You tap Uncle Bob: no points, but we all understand.' } },
-    { key: 'likely', title: 'Most Likely To', how: ['No trivia. Vote for the person in this room who fits best.', 'You score 100 when you vote with the biggest group.', 'Yes, you can vote for yourself.'],
+    { key: 'likely', title: 'Most Likely To', note: 'Best for family who know each other well', how: ['This one is best for family members who know each other well.', 'No trivia. Vote for the person in this room who fits best.', 'You score 100 when you vote with the biggest group.', 'Yes, you can vote for yourself.'],
       ex: { q: 'Who is most likely to burn toast?', o: ['Mia: 6 votes', 'Leo: 2 votes'], ok: 0, t: 'Six of you said Mia, so those six score 100 each. Mia scores a smoke alarm.' } },
     { key: 'fam', title: 'Know Your Family', how: ['Type one true thing about yourself that most people here do not know.', 'The game hides it among three made-up ones. Everybody votes for the true one.', 'Pick the truth and score 100. You also score for everyone your own fact fools.'],
       ex: { q: 'Which one is true about Leo?', o: ['I have milked a goat.', 'I once met a queen.', 'I can juggle five eggs.', 'I was born on a boat.'], ok: 0, t: 'Leo typed the goat one. If you spotted it, 100 points. If he fooled you, Leo scores.' } },
@@ -3967,12 +3970,10 @@ RC.content = {
       ex: { q: 'Hint: it goes woof', big: 'O D G', t: 'Type DOG. First one in wins 150. If you typed GOD, that is a different game.' } },
     { key: 'crillion', title: 'Crillion', how: ['Everyone types one answer to the same question. Spelling does not matter.', 'The more obscure your answer, the more it scores. The most obscure in the room wins 50 extra.', 'Type the same as someone else and you split the points. A wrong answer scores zero.'],
       ex: { q: 'Name a U.S. state capital.', o: ['Mia: Boston, 10', 'Leo: Pierre, 85 + 50', 'Dad: Miami, 0'], ok: 1, t: 'Boston is right but everybody knows it. Pierre is wonderfully obscure. Miami is not a capital, Dad.' } },
-    { key: 'fruit', title: 'Weirdest Fruit', how: ['Everyone types a fruit. The weirdest one wins. Close spelling counts.', 'Every fruit has a weirdness score from 1 to 100. The weirdest in the room wins 50 extra.', 'Same fruit as somebody else? You split the points.', 'Three rounds, and nobody can use a fruit that has already been said.'],
-      ex: { q: 'Name a fruit.', o: ['Mia: apple, 2', 'Leo: rambootan, 64 + 50', 'Dad: carrot, 0'], ok: 1, t: 'Apple is a snooze. Rambutan is spelled wrong and still wins. And Dad, a carrot is a root.' } },
     { key: 'feud', title: 'Survey Says', how: ['We asked 1,000 imaginary people. Find their top 5 answers.', 'Wait for green, then buzz to get in line. Whoever has had the fewest turns goes first.', 'A right answer scores and the next teammate picks. A wrong answer passes the turn.', 'Three strikes ends the board. The last survey is worth double.'],
       ex: { q: 'Name something you find in a fridge.', o: ['1. Milk: 90 points', '2. Eggs: 50 points', 'Socks: strike!'], ok: 0, t: 'Pick Milk and you score 90. Pick Socks and you get a strike and a very long look from me.' } }
   ],
-  order: ['zoom', 'fruit', 'vote', 'likely', 'fam', 'board', 'feud', 'crillion', 'phrase', 'tf', 'num', 'decade', 'scramble'],
+  order: ['zoom', 'vote', 'likely', 'fam', 'board', 'feud', 'crillion', 'phrase', 'tf', 'num', 'decade', 'scramble'],
   /* Set this to a private judge address to let an AI model rule on Crillion answers that are not on the sheet. */
   judgeUrl: '',
   /* true = answers that are not on the sheet go to the host's phone to judge. James does not want to judge, so: false. */
@@ -4011,24 +4012,6 @@ RC.content = {
     joined: ['Welcome, {n}! Lovely to have you.', 'Hello, {n}! Try to keep up.', '{n} is in! Now it is a party.', 'Ah, {n}. We have been expecting you.', '{n} has arrived. Hide the good biscuits.', 'It is {n}! The bookmakers are nervous.']
   }
 };
-if (typeof module !== 'undefined') { module.exports = RC; }
-
-/* The fruit list for "Weirdest Fruit". Each entry: name, how weird it is (1 to 100), other names. */
-var RC = (typeof RC !== 'undefined') ? RC : {};
-RC.content.fruit = { q: 'Name a fruit.', weird: 1, a: (
-  'Apple 2,Banana 2,Orange 3,Strawberry 4,Grape 4 grapes,Watermelon 6,Pineapple 7,Mango 8,Peach 8,Pear 8,Cherry 9 cherries,Blueberry 10 blueberries,Lemon 11,Kiwi 13 kiwifruit/kiwi fruit,Raspberry 14 raspberries,Lime 15,Coconut 17,Plum 18,' +
-  'Grapefruit 20,Pomegranate 24,Papaya 26 fruta bomba,Cantaloupe 25 melon/muskmelon/rockmelon,Avocado 28,Tomato 30,Apricot 27,Blackberry 24 blackberries,Fig 30 figs,Tangerine 25,Clementine 29,Mandarin 28 mandarin orange/satsuma,Nectarine 27,Honeydew 30 honeydew melon,Cranberry 28 cranberries,Guava 33 goiaba/guayaba,' +
-  'Passion fruit 36 maracuja/parcha/lilikoi/passionfruit,Dragon fruit 38 pitaya/pitahaya/dragonfruit,Lychee 42 litchi/lichee,Date 38 dates,Persimmon 46 kaki/sharon fruit,Kumquat 50,Starfruit 48 carambola/star fruit,Plantain 40,Jackfruit 50 jaca,Durian 54,Olive 42 olives,' +
-  'Mulberry 52,Gooseberry 54,Elderberry 55,Currant 52 redcurrant/red currant,Blackcurrant 53 black currant/cassis,Quince 58,Boysenberry 55,Pumpkin 44,Cucumber 46,Bell pepper 48 pepper/red pepper/green pepper,Eggplant 50 aubergine,Zucchini 48 courgette,Squash 50 butternut squash,Chili pepper 50 chilli/chile/jalapeno,Okra 55,Blood orange 45,Navel orange 40,Key lime 45,Meyer lemon 48,Crabapple 52 crab apple,Prune 40 prunes,Raisin 38 raisins,Sultana 45,' +
-  'Plumcot 62 pluot/aprium,Loganberry 64,Huckleberry 60,Bilberry 66,Lingonberry 64,Cloudberry 70,Goji berry 60 goji/wolfberry,Acai 56 acai berry,Acerola 68 barbados cherry,Tangelo 58,Pomelo 58 pummelo/shaddock,Ugli fruit 72 ugli,Yuzu 64,Bergamot 66,Citron 64,Calamansi 70 calamondin/kalamansi,Kaffir lime 66 makrut lime,Finger lime 78,Buddhas hand 82 buddha hand/fingered citron,Sour cherry 50 tart cherry,Satsuma plum 60,Damson 66,Greengage 70 green gage,Sloe 72 sloe berry/blackthorn,Medlar 80,Mirabelle 72,' +
-  'Prickly pear 60 cactus fruit/cactus pear/nopal,Tamarind 58 tamarindo,Loquat 64 nispero,Longan 66,Rambutan 64,Mangosteen 66,Soursop 64 guanabana/graviola,Cherimoya 68 chirimoya,Custard apple 66 anon/sugar apple/sweetsop/fruta do conde,Atemoya 78,Sapodilla 74 sapoti/chikoo/chico/nispero dulce,Mamey 72 mamey sapote/sapote,Black sapote 80 chocolate pudding fruit,White sapote 80,Canistel 82 egg fruit/eggfruit,Star apple 76 caimito,Breadfruit 62 fruta pao,Ackee 74 akee,Mamoncillo 78 quenepa/spanish lime/genip/limoncillo,' +
-  'Feijoa 74 pineapple guava,Tamarillo 76 tree tomato/tomate de arbol,Naranjilla 80 lulo,Pepino 74 pepino melon,Horned melon 78 kiwano/kiwano melon,Physalis 72 cape gooseberry/ground cherry/goldenberry/uchuva,Tomatillo 58,Curuba 82 banana passionfruit,Granadilla 74 sweet granadilla,Babaco 86,Mountain papaya 80,' +
-  'Cupuacu 84,Jabuticaba 84 jaboticaba/yvapuru,Pitanga 82 surinam cherry,Caja 82 yellow mombin/hog plum,Umbu 88 imbu,Siriguela 86 red mombin/jocote/ciruela,Cashew apple 74 caju/cashew fruit,Guarana 72,Araca 88 strawberry guava,Bacuri 90,Buriti 88,Pequi 88,Murici 90 nance,Camu camu 82,Cambuci 92,Grumichama 90,Uvaia 92,Mangaba 90,Jatoba 88,Tucuma 90,Aguaje 88,Lucuma 80,Pacay 88 inga/ice cream bean,Pawpaw 70 paw paw,' +
-  'Mbokaja 90 macauba/coyol/mbocaya,Guabiroba 92,Miracle fruit 82 miracle berry,Monstera 84 monstera deliciosa/swiss cheese plant,Akebia 90,Jujube 72 chinese date/red date,Hawthorn 70 hawthorn berry/haw,Sea buckthorn 78 seabuckthorn,Chokeberry 74 aronia/aronia berry,Serviceberry 78 juneberry/saskatoon/saskatoon berry,Barberry 78,Rosehip 68 rose hip,Rowan 76 rowanberry,Juniper berry 68 juniper,Bearberry 80,Crowberry 82,Salmonberry 78,Thimbleberry 80,Dewberry 74,Wineberry 80,Tayberry 74,Marionberry 68,Olallieberry 78,Youngberry 78,Salal 84 salal berry,Nannyberry 86,Buffaloberry 84,Partridgeberry 80,Cocoplum 80 coco plum,Sea grape 72,Muscadine 62 scuppernong,Beautyberry 80,Maypop 78,Honeyberry 78 haskap,Pokeberry 86,' +
-  'Langsat 86 lanzones/duku/longkong,Santol 86,Salak 82 snake fruit/snakefruit,Rose apple 74 water apple/wax apple/java apple/jambu,Pulasan 88,Cempedak 88,Marang 90,Bignay 90,Bilimbi 86,Ambarella 84 june plum/otaheite apple/golden apple,Malay apple 80 mountain apple/pomarrosa,Noni 78,Bael 86 wood apple,Phalsa 90,Karonda 90,Jamun 82 java plum/black plum,Amla 78 indian gooseberry/amalaki,Kokum 84,Governors plum 88 ramontchi,Ice apple 86 palmyra/toddy palm,Imbe 92,Kei apple 90,Marula 80,Baobab 78 monkey bread,Safou 90 african pear,Tamarind plum 90 velvet tamarind,Natal plum 88,Carob 70,Peanut butter fruit 88,Rollinia 90 biriba,Ilama 92,Soncoya 94,Abiu 88,Achachairu 90 achacha,Pitomba 90,Jelly palm 86 pindo palm/butia,Peach palm 82 pupunha/chontaduro/pejibaye,' +
-  'Quandong 88,Lilly pilly 88,Davidson plum 86,Kakadu plum 84,Riberry 90,Midyim berry 92,Desert lime 88,Muntries 92,Emu apple 92,Strawberry tree 82 arbutus/madrone/medronho,Yangmei 84 waxberry/chinese bayberry/yumberry,Hardy kiwi 78 kiwi berry/kiwiberry,Cornelian cherry 82 cornel,Checkerberry 84 wintergreen berry,Che 92 chinese mulberry,Hala fruit 90 pandanus/hala,Osage orange 82 hedge apple,Bitter melon 74 bitter gourd,Winter melon 72,Santa Claus melon 82 piel de sapo,Casaba 72 casaba melon,Galia 68 galia melon,Charentais 72,Crenshaw melon 76 crenshaw,Canary melon 70,Pepquino 92 cucamelon/mouse melon,Kabosu 86,Sudachi 84,Dekopon 78 sumo orange/sumo citrus,Oroblanco 82,Limequat 82,Rangpur 84,Jostaberry 82,Pineberry 70 white strawberry,Cotton candy grape 60 cotton candy grapes,Concord grape 50,Asian pear 56 nashi/nashi pear,Double coconut 90 coco de mer,Sausage fruit 94,Blue sausage fruit 95 dead mans fingers,Gac 90 gac fruit,Lemon drop mangosteen 90 madrono,African horned cucumber 80,Tangor 70'
-  ).split(',').map(function (e) { var m = /^(.*?) (\d+)(?: (.*))?$/.exec(e); return [m[1], +m[2], m[3] ? m[3].split('/') : []]; }),
-  no: [['Carrot', 'A carrot is a root.'], ['Potato', 'A potato is a vegetable, and so is this answer.'], ['Lettuce', 'Lettuce is a leaf.'], ['Broccoli', 'Broccoli is a vegetable.'], ['Rhubarb', 'Rhubarb is a vegetable in a pie.'], ['Peanut', 'A peanut is a legume.'], ['Onion', 'An onion. Please do not bake for me.'], ['Celery', 'Celery is a vegetable.'], ['Spinach', 'Spinach is a leaf.'], ['Garlic', 'Garlic is a bulb.'], ['Mushroom', 'A mushroom is a fungus.'], ['Corn', 'Corn is a grain.'], ['Pizza', 'Pizza is not a fruit. I checked.'], ['Chocolate', 'Lovely, but no.'], ['Fruit', 'Name one!'], ['Berry', 'Which berry?'], ['Turnip', 'A turnip is a root.'], ['Cabbage', 'Cabbage is a leaf.'], ['Beet', 'A beet is a root.'], ['Radish', 'A radish is a root.']] };
 if (typeof module !== 'undefined') { module.exports = RC; }
 
 /* Player characters. Made by tools/make_profiles.js from react-kawaii by Elizabet "Miuki Miu" (MIT licence,
@@ -4554,7 +4537,6 @@ RC.createEngine = function (C, opts) {
     else if (key === 'phrase') { P.ps = draw('phrases', C.phrases, cnt(4, 2)); S.pi = -1; S.pteam = trailing(); nextPhrase(now); }
     else if (key === 'feud') { setupFeud(); S.fi = -1; nextFeud(now); }
     else if (key === 'crillion') { P.cq = draw('crillion', C.crillion, cnt(5, 3)); S.ci = -1; nextCr(now); }
-    else if (key === 'fruit') { P.cq = []; P.frUsed = {}; for (var fr = cnt(3, 2); fr > 0; fr--) { P.cq.push(C.fruit); } S.ci = -1; nextCr(now); }
     else if (key === 'fam') { famStart(now); }
     if (S.phase !== 'round_end') { S.say.text = P.opener + ' ' + S.say.text; }
   }
@@ -4706,7 +4688,7 @@ RC.createEngine = function (C, opts) {
   function crKnown() { // every answer on every Crillion sheet, right or wrong, as typed-exactly keys
     if (crWords) { return crWords; }
     crWords = {}; crClosedWords = {};
-    (C.crillion || []).concat(C.fruit ? [C.fruit] : []).forEach(function (it) {
+    (C.crillion || []).forEach(function (it) {
       it.a.forEach(function (x) { if (it.closed) { crClosedWords[crNorm(x[0]).replace(/ /g, '')] = 1; } crWords[crNorm(x[0]).replace(/ /g, '')] = 1; (x[2] || []).forEach(function (al) { crWords[crNorm(al).replace(/ /g, '')] = 1; }); });
       (it.no || []).forEach(function (x) { crWords[crNorm(x[0]).replace(/ /g, '')] = 1; });
     });
@@ -4732,7 +4714,7 @@ RC.createEngine = function (C, opts) {
       }
     }
     if (best && bd === 0) { return { st: 'ok', name: best[0], said: best[1] }; }
-    if (best && bd < nd && tie && !item.weird) { return { st: 'ask' }; }   // could be either of two answers
+    if (best && bd < nd && tie) { return { st: 'ask' }; }   // could be either of two answers
     if (best && bd < nd) {
       // close to a right answer. One guard: a correctly spelled, different answer from another sheet
       // ("Australia" when the sheet says "Austria") is not a typo, so a person decides.
@@ -4746,16 +4728,14 @@ RC.createEngine = function (C, opts) {
     if (crKnown()[a] && crClosedWords[a]) { return { st: 'no', why: 'Not a right answer to this question.' }; }
     return { st: 'ask' };
   }
-  function keysOf(o) { var a = []; for (var k in o) { if (o.hasOwnProperty(k)) { a.push(k); } } return a; }
   function nextCr(now) {
     S.ci++;
     if (S.ci >= P.cq.length) { return roundEnd(now); }
     var it = P.cq[S.ci];
-    var fruit = S.cur === 'fruit';
-    S.cr = { n: S.ci + 1, of: P.cq.length, text: fruit ? (S.ci ? 'Name another fruit. Nothing already said!' : 'Name the weirdest fruit you can think of.') : it.q, rows: [], fruit: fruit, used: fruit ? keysOf(P.frUsed).slice(0, 24) : [] };
+    S.cr = { n: S.ci + 1, of: P.cq.length, text: it.q, rows: [] };
     P.crA = {}; S.nv = 0; S.rv = null;
     setPhase('cr_q', now, readMs(it.q) + 40000);
-    say(fruit ? S.cr.text + ' Spell it however you like. The weirdest one wins.' : it.q + ' Type one answer. The most obscure right answer wins.');
+    say(it.q + ' Type one answer. The most obscure right answer wins.');
   }
   function crJudge(now) {
     var it = P.cq[S.ci], rows = [], ask = 0;
@@ -4764,8 +4744,7 @@ RC.createEngine = function (C, opts) {
       if (!a || !pl(pid)) { continue; }
       var r = crMatch(it, a.text);
       // The host does not judge. Without a live AI judge (C.judgeUrl), an answer that is not on the sheet is refused.
-      if (r.st === 'ask' && !C.hostJudges && !C.judgeUrl) { r = { st: 'no', why: S.cr.fruit ? 'I do not know that fruit.' : 'Not on my list for this question.' }; }
-      if (S.cr.fruit && r.st === 'ok' && P.frUsed[r.name]) { r = { st: 'no', why: r.name + ' has been said already.' }; }
+      if (r.st === 'ask' && !C.hostJudges && !C.judgeUrl) { r = { st: 'no', why: 'Not on my list for this question.' }; }
       if (r.st === 'ask') { ask++; }
       rows.push({ p: pid, n: nm(pid), t: pl(pid).t, text: a.text, st: r.st, name: r.name || '', said: r.said || 0, why: r.why || '', by: '' });
     }
@@ -4776,8 +4755,6 @@ RC.createEngine = function (C, opts) {
   function crKey(r) { return crNorm(r.st === 'ok' ? r.name : r.text).replace(/ /g, ''); }
   /* How obscure is an answer? "said" is how many people out of 100 would give it. */
   var TIERS = [[35, 10, 'Everybody says it'], [15, 30, 'Common'], [6, 60, 'Rare'], [3, 85, 'Deep cut'], [0, 100, 'One in a million']];
-  /* Weirdest Fruit: the number on the fruit list is the score itself. */
-  function frTier(w) { return [0, w, w < 15 ? 'Fruit salad' : (w < 35 ? 'Pretty normal' : (w < 60 ? 'Unusual' : (w < 80 ? 'Weird' : 'Gloriously weird')))]; }
   function crTier(said) { for (var i = 0; i < TIERS.length; i++) { if (said >= TIERS[i][0]) { return TIERS[i]; } } return TIERS[TIERS.length - 1]; }
   function crReveal(now) {
     var rows = S.cr.rows, sum = zeros(), den = zeros(), i, r, same = {}, top = 0, nOk = 0;
@@ -4785,8 +4762,7 @@ RC.createEngine = function (C, opts) {
     for (i = 0; i < rows.length; i++) {
       r = rows[i];
       r.dup = r.st === 'ok' ? same[crKey(r)] : 0;
-      var tier = S.cr.fruit ? frTier(r.said) : crTier(r.said);
-      if (S.cr.fruit && r.st === 'ok') { P.frUsed[r.name] = 1; }
+      var tier = crTier(r.said);
       r.tier = r.st === 'ok' ? tier[2] : ''; r.base = r.st === 'ok' ? tier[1] : 0;
       // the rarer the answer the more it is worth; the same answer as someone else in the room splits the points
       r.pts = r.st === 'ok' ? Math.max(1, Math.round(r.base / r.dup)) : 0; r.crown = 0;
@@ -4810,8 +4786,8 @@ RC.createEngine = function (C, opts) {
     var dig = nOk > 1 && !allSame ? roast('roastCommon', dull, 0.8) : '';
     if (!top) { say(line('teaseNobody')); }
     else if (allSame) { say('Everybody said ' + wtext + '. The points are split ' + nOk + ' ways.'); }
-    else if (winners.length === 1) { say((S.cr.fruit ? 'The weirdest fruit: ' : 'The most obscure answer: ') + wtext + ', from ' + who + '. ' + top + ' points.' + dig); }
-    else { say((S.cr.fruit ? 'A tie for weirdest: ' : 'A tie for most obscure: ') + who + ', with ' + top + ' points each.' + dig + standingLine()); }
+    else if (winners.length === 1) { say('The most obscure answer: ' + wtext + ', from ' + who + '. ' + top + ' points.' + dig); }
+    else { say('A tie for most obscure: ' + who + ', with ' + top + ' points each.' + dig + standingLine()); }
     fx(top ? 'right' : 'wrong');
   }
 
@@ -5547,7 +5523,10 @@ RC.createEngine = function (C, opts) {
     cmd: function (c, a, now) { cmd(c, a, now); },
     state: function () { return S; },
     dump: function () { return JSON.stringify({ S: S, P: P, kc: kc, H: H }); },
-    load: function (str) { try { var d = JSON.parse(str); if (d && d.S && d.P) { S = d.S; P = d.P; kc = d.kc || 0; H = d.H && d.H.key ? d.H : { key: newKey(), used: {} }; return true; } } catch (e) { } return false; },
+    load: function (str) { try { var d = JSON.parse(str); if (d && d.S && d.P) { S = d.S; P = d.P; kc = d.kc || 0; H = d.H && d.H.key ? d.H : { key: newKey(), used: {} };
+      S.queue = (S.queue || []).filter(function (k) { return !!CAT[k]; });
+      if (S.cur && !CAT[S.cur]) { S.cur = ''; S.phase = 'menu'; S.deadline = null; S.k = 'menu' + (++kc); }   // saved in the middle of a game that has since been taken out
+      return true; } } catch (e) { } return false; },
     hostKey: function () { return H.key; },
     used: function () { return H.used; },
     _private: function () { return P; },
@@ -5674,6 +5653,7 @@ if (typeof module !== 'undefined') { module.exports = RC; }
   function hnow() { var n = Date.now() - clockOff; if (S && S.paused && S.pat) { return S.pat; } return n; }
   function tname(t) { return S.teams[t] ? S.teams[t].name : ''; }
   function gameTitle(key) { for (var i = 0; i < C.rounds.length; i++) { if (C.rounds[i].key === key) { return C.rounds[i].title; } } return key; }
+  function gameNote(key) { for (var i = 0; i < C.rounds.length; i++) { if (C.rounds[i].key === key) { return C.rounds[i].note || ''; } } return ''; }
   function rankList() { var out = []; S.order.forEach(function (id) { var p = S.players[id]; if (p) { out.push({ p: id, n: p.n, pts: p.pts, t: p.t }); } }); out.sort(function (a, b) { return b.pts - a.pts; }); return out; }
   function pname(pid) { return pid && S.players[pid] ? S.players[pid].n : 'Someone'; }
   function pteam(pid) { return pid && S.players[pid] ? S.players[pid].t : 0; }
@@ -5971,7 +5951,7 @@ if (typeof module !== 'undefined') { module.exports = RC; }
     function stepText() { // how far through the game we are; it lives in the top bar, not above every headline
       var ph = S.phase, a = null, w = 'question';
       if (/^vote_/.test(ph)) { a = S.q; } else if (/^ml_/.test(ph)) { a = S.ml; } else if (/^num_/.test(ph)) { a = S.nm; }
-      else if (/^cr_/.test(ph)) { a = S.cr; w = S.cr.fruit ? 'round' : 'question'; } else if (/^scr_/.test(ph)) { a = S.ws; w = 'word'; }
+      else if (/^cr_/.test(ph)) { a = S.cr;  } else if (/^scr_/.test(ph)) { a = S.ws; w = 'word'; }
       else if (/^zoom_/.test(ph)) { a = S.z; w = 'picture'; } else if (/^phrase_/.test(ph)) { a = S.ph; w = 'puzzle'; }
       else if (/^feud_/.test(ph)) { a = S.f; w = 'survey'; } else if (ph === 'fam_q' || ph === 'fam_rv') { a = S.fq; w = 'person'; }
       return a ? ', ' + w + ' ' + a.n + ' of ' + a.of : '';
@@ -6018,7 +5998,7 @@ if (typeof module !== 'undefined') { module.exports = RC; }
     }
     function gmenuHtml() {
       var h = '<div class="h2">Pick a game</div><div class="gmenu">';
-      for (var i = 0; i < C.order.length; i++) { var k = C.order[i], n = S.played[k] || 0, qn = S.queue.indexOf(k); h += '<button class="gtile' + (n ? ' done' : '') + (qn === 0 ? ' nextg' : '') + '" data-a="s_game" data-v="' + k + '">' + esc(gameTitle(k)) + (qn >= 0 ? '<small>' + (qn === 0 ? 'up next' : 'number ' + (qn + 1)) + '</small>' : (n ? '<small>played</small>' : '')) + '</button>'; }
+      for (var i = 0; i < C.order.length; i++) { var k = C.order[i], n = S.played[k] || 0, qn = S.queue.indexOf(k); h += '<button class="gtile' + (n ? ' done' : '') + (qn === 0 ? ' nextg' : '') + '" data-a="s_game" data-v="' + k + '">' + esc(gameTitle(k)) + (qn >= 0 ? '<small>' + (qn === 0 ? 'up next' : 'number ' + (qn + 1)) + '</small>' : (n ? '<small>played</small>' : (gameNote(k) ? '<small>for close family</small>' : ''))) + '</button>'; }
       return h + '</div><div class="lineup">' + (S.boss ? '<b>' + esc(pname(S.boss)) + '</b> (the host) picks the game' : 'Pick here') + (S.short ? ' &middot; short games' : '') + ' &middot; ' + S.round + ' played so far</div>';
     }
     function waitHtml() { // names of players who are here but have not answered yet
@@ -6174,7 +6154,7 @@ if (typeof module !== 'undefined') { module.exports = RC; }
       if (ph === 'zoom_q' || ph === 'zoom_ans' || ph === 'zoom_reveal') { return zoomHtml(); }
       if (ph === 'phrase_turn' || ph === 'phrase_solve' || ph === 'phrase_reveal') { return phraseHtml(); }
       if (ph === 'feud_face' || ph === 'feud_pick' || ph === 'feud_reveal') { return feudHtml(); }
-      if (ph === 'cr_q') { return '<div class="h2 lone">' + esc(S.cr.text) + '</div>' + (S.cr.used && S.cr.used.length ? '<div class="used2">Already said: ' + esc(S.cr.used.join(', ')) + '</div>' : '') + castHtml() + '<div class="status">' + (S.cr.fruit ? 'Type it on your phone. Close spelling counts. ' : 'Type the most obscure right answer you can. ') + waitHtml() + '</div>' + timerHtml(46000); }
+      if (ph === 'cr_q') { return '<div class="h2 lone">' + esc(S.cr.text) + '</div>' + castHtml() + '<div class="status">' + 'Type the most obscure right answer you can. ' + waitHtml() + '</div>' + timerHtml(46000); }
       if (ph === 'cr_judge' || ph === 'cr_reveal') {
         var rows = S.cr.rows, two = rows.length > 6, three = rows.length > 12, ch = '<div class="h2">' + esc(S.cr.text) + '</div><div class="crl' + (three ? ' three' : (two ? ' two' : '')) + '">';
         for (var ci = 0; ci < rows.length && ci < 18; ci++) {
@@ -6187,7 +6167,7 @@ if (typeof module !== 'undefined') { module.exports = RC; }
         }
         ch += '</div>';
         if (ph === 'cr_judge') { return ch + '<div class="status go">The judge is deciding</div>' + timerHtml(75000); }
-        return ch + '<div class="status">' + (S.rv.allSame ? 'Everybody said the same thing. ' : (S.rv.who ? (S.cr.fruit ? 'Weirdest: ' : 'Most obscure: ') + esc(S.rv.who) + '. ' : '')) + (S.solo ? '' : gainsHtml(S.rv)) + '</div>';
+        return ch + '<div class="status">' + (S.rv.allSame ? 'Everybody said the same thing. ' : (S.rv.who ? 'Most obscure: ' + esc(S.rv.who) + '. ' : '')) + (S.solo ? '' : gainsHtml(S.rv)) + '</div>';
       }
       if (ph === 'round_end') { return '<div class="h2">Scores after ' + esc(S.re.title) + '</div>' + (S.solo ? '' : barsHtml()) + ranksHtml(S.solo ? 18 : (NT() > 3 ? 3 : 6)); }
       if (ph === 'final') {
@@ -6420,7 +6400,7 @@ if (typeof module !== 'undefined') { module.exports = RC; }
         }
       }
       h += '<h3 class="big3">' + (q.length ? 'All games' : 'Tap a game to start it') + '</h3><p class="small">Tap a name to play it now. Tap Line up to add it to tonight\'s running order.</p><div class="glist">';
-      for (var i = 0; i < C.order.length; i++) { var k = C.order[i], n = S.played[k] || 0; var inq = q.indexOf(k) >= 0; h += '<div class="grow"><button class="pbtn gbig' + (n ? ' done' : '') + '" data-a="c_play" data-v="' + k + '"><span>' + esc(gameTitle(k)) + '</span>' + (n ? '<small>played</small>' : '') + '</button><button class="lineupb' + (inq ? ' on' : '') + '" data-a="c_q" data-v="' + (inq ? 'del,' : 'add,') + k + '">' + (inq ? 'Lined up' : 'Line up') + '</button></div>'; }
+      for (var i = 0; i < C.order.length; i++) { var k = C.order[i], n = S.played[k] || 0; var inq = q.indexOf(k) >= 0; h += '<div class="grow"><button class="pbtn gbig' + (n ? ' done' : '') + '" data-a="c_play" data-v="' + k + '"><span>' + esc(gameTitle(k)) + '</span>' + (n ? '<small>played</small>' : '') + (gameNote(k) ? '<em>' + esc(gameNote(k)) + '</em>' : '') + '</button><button class="lineupb' + (inq ? ' on' : '') + '" data-a="c_q" data-v="' + (inq ? 'del,' : 'add,') + k + '">' + (inq ? 'Lined up' : 'Line up') + '</button></div>'; }
       h += '</div><button class="pbtn plain c' + (S.short ? ' sel' : '') + '" data-a="c_short">Short games: ' + (S.short ? 'on' : 'off') + '</button>';
       h = S.phase === 'lobby' ? teamSetupHtml() + h : h + teamSetupHtml();   // before the first game, teams come first
       if (S.round > 0) { h += '<button class="pbtn plain c" data-a="c_end">Finish the night and show the winner</button>'; }
@@ -6564,7 +6544,7 @@ if (typeof module !== 'undefined') { module.exports = RC; }
       }
       if (ph === 'cr_q') {
         lk = locked('Answer locked in'); if (lk) { return lk; }
-        return '<div class="q">' + esc(S.cr.text) + '</div>' + (S.cr.fruit ? '<p class="small">Spell it however you like. Same fruit as somebody else? You split the points.' + (S.cr.used.length ? ' Already said: ' + esc(S.cr.used.join(', ')) + '.' : '') + '</p>' : '<p class="small">One answer. The most obscure right answer wins. Spelling does not matter. If someone else types the same thing, you split the points.</p>') + '<input class="field" id="crin" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Your answer"><button class="pbtn go" data-a="cr">Lock it in</button>';
+        return '<div class="q">' + esc(S.cr.text) + '</div>' + '<p class="small">One answer. The most obscure right answer wins. Spelling does not matter. If someone else types the same thing, you split the points.</p>' + '<input class="field" id="crin" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Your answer"><button class="pbtn go" data-a="cr">Lock it in</button>';
       }
       if (ph === 'cr_judge') {
         if (S.boss !== pid) { return '<h2>The judge is deciding</h2>' + watch(); }
@@ -6582,7 +6562,7 @@ if (typeof module !== 'undefined') { module.exports = RC; }
       if (ph === 'cr_reveal') {
         var mineR = null; S.cr.rows.forEach(function (r) { if (r.p === pid) { mineR = r; } });
         if (!mineR) { return '<h2>No answer from you</h2>' + watch(); }
-        return '<h2>' + (mineR.st === 'ok' ? mineR.pts + ' points' : '0 points') + '</h2><p>' + (mineR.st === 'ok' ? esc(mineR.name) + ': ' + esc(mineR.tier) + ', worth ' + mineR.base + '.' + (mineR.dup > 1 ? ' ' + mineR.dup + ' of you typed it, so the points are split.' : ' Nobody else in the room typed it.') + (mineR.crown ? (S.cr.fruit ? ' Weirdest in the room: 50 extra!' : ' Most obscure answer in the room: 50 extra!') : '') : esc(mineR.text) + ': ' + esc(mineR.why || 'not accepted.')) + '</p>' + watch();
+        return '<h2>' + (mineR.st === 'ok' ? mineR.pts + ' points' : '0 points') + '</h2><p>' + (mineR.st === 'ok' ? esc(mineR.name) + ': ' + esc(mineR.tier) + ', worth ' + mineR.base + '.' + (mineR.dup > 1 ? ' ' + mineR.dup + ' of you typed it, so the points are split.' : ' Nobody else in the room typed it.') + (mineR.crown ? ' Most obscure answer in the room: 50 extra!' : '') : esc(mineR.text) + ': ' + esc(mineR.why || 'not accepted.')) + '</p>' + watch();
       }
       if (ph === 'final') {
         var endBtn = S.boss === pid ? '<button class="pbtn go" data-a="c_again">New night, same players</button>' : '';

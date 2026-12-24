@@ -644,3 +644,6 @@ button.banner { border: 0; width: 100%; font-family: 'Barlow', sans-serif; font-
 .crl.three .crr span { width: 35%; padding-right: 0.6vw; -webkit-box-sizing: border-box; box-sizing: border-box; text-overflow: ellipsis; }
 .castrow i { white-space: normal; }
 .toast { width: 40vw; margin-left: -20vw; font-size: 2.9vh; padding: 1.4vh 1vw; }
+.glist .pbtn.gbig { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.gbig em { width: 100%; text-align: left; font-family: Barlow, sans-serif; font-style: normal; font-weight: 600; font-size: 15px; line-height: 1.2; color: #BFD3D0; }
+.glist .pbtn.gbig em { color: #24505F; } .glist .pbtn.gbig.done em { color: #BFD3D0; }

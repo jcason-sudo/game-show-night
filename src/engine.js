@@ -221,7 +221,6 @@ RC.createEngine = function (C, opts) {
     else if (key === 'phrase') { P.ps = draw('phrases', C.phrases, cnt(4, 2)); S.pi = -1; S.pteam = trailing(); nextPhrase(now); }
     else if (key === 'feud') { setupFeud(); S.fi = -1; nextFeud(now); }
     else if (key === 'crillion') { P.cq = draw('crillion', C.crillion, cnt(5, 3)); S.ci = -1; nextCr(now); }
-    else if (key === 'fruit') { P.cq = []; P.frUsed = {}; for (var fr = cnt(3, 2); fr > 0; fr--) { P.cq.push(C.fruit); } S.ci = -1; nextCr(now); }
     else if (key === 'fam') { famStart(now); }
     if (S.phase !== 'round_end') { S.say.text = P.opener + ' ' + S.say.text; }
   }
@@ -373,7 +372,7 @@ RC.createEngine = function (C, opts) {
   function crKnown() { // every answer on every Crillion sheet, right or wrong, as typed-exactly keys
     if (crWords) { return crWords; }
     crWords = {}; crClosedWords = {};
-    (C.crillion || []).concat(C.fruit ? [C.fruit] : []).forEach(function (it) {
+    (C.crillion || []).forEach(function (it) {
       it.a.forEach(function (x) { if (it.closed) { crClosedWords[crNorm(x[0]).replace(/ /g, '')] = 1; } crWords[crNorm(x[0]).replace(/ /g, '')] = 1; (x[2] || []).forEach(function (al) { crWords[crNorm(al).replace(/ /g, '')] = 1; }); });
       (it.no || []).forEach(function (x) { crWords[crNorm(x[0]).replace(/ /g, '')] = 1; });
     });
@@ -399,7 +398,7 @@ RC.createEngine = function (C, opts) {
       }
     }
     if (best && bd === 0) { return { st: 'ok', name: best[0], said: best[1] }; }
-    if (best && bd < nd && tie && !item.weird) { return { st: 'ask' }; }   // could be either of two answers
+    if (best && bd < nd && tie) { return { st: 'ask' }; }   // could be either of two answers
     if (best && bd < nd) {
       // close to a right answer. One guard: a correctly spelled, different answer from another sheet
       // ("Australia" when the sheet says "Austria") is not a typo, so a person decides.
@@ -413,16 +412,14 @@ RC.createEngine = function (C, opts) {
     if (crKnown()[a] && crClosedWords[a]) { return { st: 'no', why: 'Not a right answer to this question.' }; }
     return { st: 'ask' };
   }
-  function keysOf(o) { var a = []; for (var k in o) { if (o.hasOwnProperty(k)) { a.push(k); } } return a; }
   function nextCr(now) {
     S.ci++;
     if (S.ci >= P.cq.length) { return roundEnd(now); }
     var it = P.cq[S.ci];
-    var fruit = S.cur === 'fruit';
-    S.cr = { n: S.ci + 1, of: P.cq.length, text: fruit ? (S.ci ? 'Name another fruit. Nothing already said!' : 'Name the weirdest fruit you can think of.') : it.q, rows: [], fruit: fruit, used: fruit ? keysOf(P.frUsed).slice(0, 24) : [] };
+    S.cr = { n: S.ci + 1, of: P.cq.length, text: it.q, rows: [] };
     P.crA = {}; S.nv = 0; S.rv = null;
     setPhase('cr_q', now, readMs(it.q) + 40000);
-    say(fruit ? S.cr.text + ' Spell it however you like. The weirdest one wins.' : it.q + ' Type one answer. The most obscure right answer wins.');
+    say(it.q + ' Type one answer. The most obscure right answer wins.');
   }
   function crJudge(now) {
     var it = P.cq[S.ci], rows = [], ask = 0;
@@ -431,8 +428,7 @@ RC.createEngine = function (C, opts) {
       if (!a || !pl(pid)) { continue; }
       var r = crMatch(it, a.text);
       // The host does not judge. Without a live AI judge (C.judgeUrl), an answer that is not on the sheet is refused.
-      if (r.st === 'ask' && !C.hostJudges && !C.judgeUrl) { r = { st: 'no', why: S.cr.fruit ? 'I do not know that fruit.' : 'Not on my list for this question.' }; }
-      if (S.cr.fruit && r.st === 'ok' && P.frUsed[r.name]) { r = { st: 'no', why: r.name + ' has been said already.' }; }
+      if (r.st === 'ask' && !C.hostJudges && !C.judgeUrl) { r = { st: 'no', why: 'Not on my list for this question.' }; }
       if (r.st === 'ask') { ask++; }
       rows.push({ p: pid, n: nm(pid), t: pl(pid).t, text: a.text, st: r.st, name: r.name || '', said: r.said || 0, why: r.why || '', by: '' });
     }
@@ -443,8 +439,6 @@ RC.createEngine = function (C, opts) {
   function crKey(r) { return crNorm(r.st === 'ok' ? r.name : r.text).replace(/ /g, ''); }
   /* How obscure is an answer? "said" is how many people out of 100 would give it. */
   var TIERS = [[35, 10, 'Everybody says it'], [15, 30, 'Common'], [6, 60, 'Rare'], [3, 85, 'Deep cut'], [0, 100, 'One in a million']];
-  /* Weirdest Fruit: the number on the fruit list is the score itself. */
-  function frTier(w) { return [0, w, w < 15 ? 'Fruit salad' : (w < 35 ? 'Pretty normal' : (w < 60 ? 'Unusual' : (w < 80 ? 'Weird' : 'Gloriously weird')))]; }
   function crTier(said) { for (var i = 0; i < TIERS.length; i++) { if (said >= TIERS[i][0]) { return TIERS[i]; } } return TIERS[TIERS.length - 1]; }
   function crReveal(now) {
     var rows = S.cr.rows, sum = zeros(), den = zeros(), i, r, same = {}, top = 0, nOk = 0;
@@ -452,8 +446,7 @@ RC.createEngine = function (C, opts) {
     for (i = 0; i < rows.length; i++) {
       r = rows[i];
       r.dup = r.st === 'ok' ? same[crKey(r)] : 0;
-      var tier = S.cr.fruit ? frTier(r.said) : crTier(r.said);
-      if (S.cr.fruit && r.st === 'ok') { P.frUsed[r.name] = 1; }
+      var tier = crTier(r.said);
       r.tier = r.st === 'ok' ? tier[2] : ''; r.base = r.st === 'ok' ? tier[1] : 0;
       // the rarer the answer the more it is worth; the same answer as someone else in the room splits the points
       r.pts = r.st === 'ok' ? Math.max(1, Math.round(r.base / r.dup)) : 0; r.crown = 0;
@@ -477,8 +470,8 @@ RC.createEngine = function (C, opts) {
     var dig = nOk > 1 && !allSame ? roast('roastCommon', dull, 0.8) : '';
     if (!top) { say(line('teaseNobody')); }
     else if (allSame) { say('Everybody said ' + wtext + '. The points are split ' + nOk + ' ways.'); }
-    else if (winners.length === 1) { say((S.cr.fruit ? 'The weirdest fruit: ' : 'The most obscure answer: ') + wtext + ', from ' + who + '. ' + top + ' points.' + dig); }
-    else { say((S.cr.fruit ? 'A tie for weirdest: ' : 'A tie for most obscure: ') + who + ', with ' + top + ' points each.' + dig + standingLine()); }
+    else if (winners.length === 1) { say('The most obscure answer: ' + wtext + ', from ' + who + '. ' + top + ' points.' + dig); }
+    else { say('A tie for most obscure: ' + who + ', with ' + top + ' points each.' + dig + standingLine()); }
     fx(top ? 'right' : 'wrong');
   }
 
@@ -1214,7 +1207,10 @@ RC.createEngine = function (C, opts) {
     cmd: function (c, a, now) { cmd(c, a, now); },
     state: function () { return S; },
     dump: function () { return JSON.stringify({ S: S, P: P, kc: kc, H: H }); },
-    load: function (str) { try { var d = JSON.parse(str); if (d && d.S && d.P) { S = d.S; P = d.P; kc = d.kc || 0; H = d.H && d.H.key ? d.H : { key: newKey(), used: {} }; return true; } } catch (e) { } return false; },
+    load: function (str) { try { var d = JSON.parse(str); if (d && d.S && d.P) { S = d.S; P = d.P; kc = d.kc || 0; H = d.H && d.H.key ? d.H : { key: newKey(), used: {} };
+      S.queue = (S.queue || []).filter(function (k) { return !!CAT[k]; });
+      if (S.cur && !CAT[S.cur]) { S.cur = ''; S.phase = 'menu'; S.deadline = null; S.k = 'menu' + (++kc); }   // saved in the middle of a game that has since been taken out
+      return true; } } catch (e) { } return false; },
     hostKey: function () { return H.key; },
     used: function () { return H.used; },
     _private: function () { return P; },

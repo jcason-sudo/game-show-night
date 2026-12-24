@@ -38,8 +38,8 @@ async def main():
             await asyncio.sleep(1.0); await J.click('.bossbar [data-a=c_next]'); await asyncio.sleep(.9)
         # teams, then back; running order
         await tap(J, '[data-a=c_nteams][data-v="3"]'); await asyncio.sleep(1.5); await tv.screenshot(path=shot + 'tv_03_teams.png'); await tap(J, '[data-a=c_solo]')
-        await tap(J, '[data-a=c_q][data-v="add,fruit"]'); await tap(J, '[data-a=c_q][data-v="add,zoom"]'); await tap(J, '[data-a=c_q][data-v="up,zoom"]')
-        st = await S(); ok(st['queue'] == ['zoom', 'fruit'], 'owner lined up two games and moved one up')
+        await tap(J, '[data-a=c_q][data-v="add,num"]'); await tap(J, '[data-a=c_q][data-v="add,zoom"]'); await tap(J, '[data-a=c_q][data-v="up,zoom"]')
+        st = await S(); ok(st['queue'] == ['zoom', 'num'], 'owner lined up two games and moved one up')
         await J.screenshot(path=shot + 'ph_04_order.png')
         await tap(J, '#pbody > [data-a=c_play]', 1.5); st = await S(); ok(st['phase'] == 'intro' and st['cur'] == 'zoom', 'owner started the first game in line')
         await tv.screenshot(path=shot + 'tv_04_intro.png'); await ph[1].screenshot(path=shot + 'ph_05_intro.png', full_page=True); print('  example read-out allows %d s' % (st['intro']['ms'] / 1000))
@@ -78,14 +78,6 @@ async def main():
             if w > 0: await asyncio.sleep(w)
             await tv.screenshot(path=shot + 'z_%s_%02d.png' % (modes[0], sec))
         await J.click('.bossbar [data-a=c_menu]'); await asyncio.sleep(.5); await J.screenshot(path=shot + 'ph_12_controls.png', full_page=True); await tap(J, '.sheet [data-a=c_tomenu]'); st = await S(); ok(st['phase'] == 'menu', 'owner stopped the game half way'); await tv.screenshot(path=shot + 'tv_09_menu.png')
-        # Weirdest Fruit with 15 answers
-        await tap(J, '#pbody > [data-a=c_play]', 1.2); await nxt(); st = await S(); ok(st['cur'] == 'fruit' and st['phase'] == 'cr_q', 'Weirdest Fruit is on')
-        await ph[1].screenshot(path=shot + 'ph_13_fruit.png')
-        fr = ['apple', 'jabuticaba', 'rambootan', 'carrot', 'bananna', 'mango', 'dragonfruit', 'apple', 'guanabana', 'maracuja', 'lichi', 'strawberry', 'pizza', 'durrian', 'pawpaw']
-        for i, f in enumerate(fr):
-            await ph[i].fill('#crin', f); await ph[i].click('[data-a=cr]')
-        await asyncio.sleep(1.5); st = await S(); ok(st['phase'] == 'cr_reveal' and st['cr']['rows'][0]['p'] == 'u1', 'weirdest fruit won: ' + st['cr']['rows'][0]['name']); await tv.screenshot(path=shot + 'tv_10_fruit.png'); await ph[1].screenshot(path=shot + 'ph_14_fruitwin.png')
-        await nxt(); await tv.screenshot(path=shot + 'tv_11_fruit2.png'); await J.click('.bossbar [data-a=c_menu]'); await asyncio.sleep(.4); await tap(J, '.sheet [data-a=c_tomenu]')
         # everybody votes
         await tap(J, '[data-a=c_play][data-v=vote]', 1.2); await tv.screenshot(path=shot + 'tv_12_intro_vote.png'); await nxt(); await ph[1].screenshot(path=shot + 'ph_15_q.png'); await tv.screenshot(path=shot + 'tv_13_vote.png')
         for i, p in enumerate(ph): await p.click('[data-a=vote][data-v="%d"]' % (i % 4))

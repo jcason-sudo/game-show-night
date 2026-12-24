@@ -45,12 +45,12 @@ Zoom Out and the Survey Says face-off use a buzzer. The button says **WAIT**. Af
 - The TV turns green and says "NAME, vote?" with a clock. In Zoom Out, wrong or too slow costs 100 points, and the next person in line gets a fresh clock. Anyone else can still tap **Get in line**.
 - Tapping before green costs 50 points and sends you to the back of the line. Hammering the button keeps it locked.
 
-## The thirteen games
+## The twelve games
 
 | Game | How it works |
 |---|---|
 | Everybody Votes | A question with four choices. Everyone answers. A team scores the share of its players who are right. |
-| Most Likely To | Vote for the person in the room who fits best. You score when you vote with the biggest group. |
+| Most Likely To | Best for family who know each other well. Vote for the person in the room who fits best. You score when you vote with the biggest group. |
 | The Board | The TV names whose turn it is to pick a category and value. Then everyone answers on their own phone, 20 seconds. Every right answer scores; the fastest earns a bonus, and the next pick goes to someone who was right and has picked the least. |
 | True or False Blitz | A statement, 12 seconds. |
 | Know Your Family | Everyone types one true thing about themselves that most people do not know. The game hides it among three made-up facts on the same topic. Everybody else votes for the true one: 100 points for picking it, and the person scores for everyone they fool. |
@@ -60,7 +60,6 @@ Zoom Out and the Survey Says face-off use a buzzer. The button says **WAIT**. Af
 | Name That Decade | Something happened. In which decade? |
 | Word Scramble | Unscramble the word. First in wins 150, everyone else can still earn 40. Close spelling counts. |
 | Crillion | Everyone types one answer to the same question. The more obscure the answer, the more it is worth: Everybody says it 10, Common 30, Rare 60, Deep cut 85, One in a million 100. If two players type the same answer they split the points. The single most obscure answer in the room wins 50 extra. Spelling does not matter. A wrong answer scores zero. |
-| Weirdest Fruit | Everyone types a fruit. 260 fruits have a weirdness score from 1 to 100 (`src/fruit.js`); the weirdest wins 50 extra, the same fruit splits the points, and nothing can be said twice. Close spelling counts. |
 | Survey Says | Find the top 5 answers of 1,000 imaginary people. Wait for GO, then buzz. Three strikes and the next team can steal. |
 
 Questions do not repeat until a game's whole pool has been used. The TV remembers what it has shown, also across nights.

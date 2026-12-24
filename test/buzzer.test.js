@@ -1,6 +1,6 @@
 /* The buzzer line, with 15 players: one lightning-fast, one hammering the button. Everyone should get a chance. */
 var path = require('path'), fs = require('fs'), assert = require('assert');
-var src = ['content.js', 'fruit.js', 'spell.js', 'engine.js'].map(function (f) { return fs.readFileSync(path.join(__dirname, '../src', f), 'utf8'); }).join('\n');
+var src = ['content.js', 'spell.js', 'engine.js'].map(function (f) { return fs.readFileSync(path.join(__dirname, '../src', f), 'utf8'); }).join('\n');
 var RC = new Function('module', src + '\nreturn RC;')(undefined);
 function night(N, teams, seed) {
   var x = seed; function rnd() { x = (x * 16807) % 2147483647; return x / 2147483647; }
@@ -58,21 +58,9 @@ function spread(teams) {
   console.log((t ? t + ' teams' : 'no teams') + ': ' + tot + ' turns; quickest finger ' + share('p1') + '%, button masher ' + share('p2') + '%, people who got turns: ' + Object.keys(up).length);
   assert.ok(Object.keys(up).length >= 14, 'everybody who waits for green gets turns'); assert.ok(share('p1') <= 20 && share('p2') <= 7, 'nobody hogs the floor');
 });
-/* 3. Weirdest Fruit */
-var fr = night(4, 0, 5); fr.ctl('play', { key: 'fruit' }); fr.step(1000); fr.ctl('next');
-[['p0', 'appel'], ['p1', 'rambootan'], ['p2', 'carrot'], ['p3', 'jabuticaba']].forEach(function (x) { fr.say(x[0], { t: 'cr', text: x[1] }); });
-var S = fr.S(); assert.strictEqual(S.phase, 'cr_reveal'); assert.strictEqual(S.cr.rows[0].name, 'Jabuticaba'); assert.strictEqual(S.cr.rows[0].pts, 134);
-S.cr.rows.forEach(function (r) { console.log('  ' + r.text + ' -> ' + (r.name || r.why) + ' ' + r.pts); });
-fr.step(1000); fr.ctl('next'); [['p0', 'apple'], ['p1', 'lichi'], ['p2', 'tomatto'], ['p3', 'mangoo steen']].forEach(function (x) { fr.say(x[0], { t: 'cr', text: x[1] }); });
-fr.S().cr.rows.forEach(function (r) { console.log('  ' + r.text + ' -> ' + (r.name || r.why) + ' ' + r.pts); });
-assert.ok(/said already/.test(fr.S().cr.rows.filter(function (r) { return r.p === 'p0'; })[0].why), 'no repeats');
-var sloppy = { 'pinapple': 'Pineapple', 'pomagranite': 'Pomegranate', 'canteloupe': 'Cantaloupe', 'guanabana': 'Soursop', 'durrian': 'Durian', 'strawbery': 'Strawberry', 'kumkwat': 'Kumquat', 'persimon': 'Persimmon', 'avacado': 'Avocado', 'lychees': 'Lychee', 'akai': 'Acai', 'cherrys': 'Cherry', 'dragonfruit': 'Dragon fruit', 'mangos': 'Mango', 'pears': 'Pear', 'maracuya': 'Passion fruit', 'tamarindo': 'Tamarind', 'buddas hand': 'Buddhas hand', 'carambolla': 'Starfruit', 'limes': 'Lime', 'figs': 'Fig', 'plums': 'Plum', 'jaca': 'Jackfruit' }, bad = [];
-for (var q in sloppy) { var r = fr.E._crMatch(RC.content.fruit, q); if (r.name !== sloppy[q]) { bad.push(q + ' -> ' + (r.name || r.why || r.st)); } }
-['dog', 'table', 'water', 'chicken', 'cheese', 'bread', 'banjo', 'james', 'france', 'lamp', 'spaghetti', 'coffee', 'sugar', 'burger'].forEach(function (w) { var r = fr.E._crMatch(RC.content.fruit, w); if (r.st === 'ok') { bad.push(w + ' accepted as ' + r.name); } });
-console.log('spelling misses:', bad.length ? bad : 'none');
-/* 4. Running order and score fixes belong to the host alone */
-var o = night(3, 0, 9); o.ctl('queue', { op: 'add', key: 'fruit' }); o.ctl('queue', { op: 'add', key: 'zoom' }); o.ctl('queue', { op: 'up', key: 'zoom' });
-o.E.handle({ p: 'p1', t: 'ctl', c: 'queue', a: { op: 'del', key: 'zoom' } }, o.now()); assert.deepStrictEqual(o.S().queue, ['zoom', 'fruit']);
-o.ctl('play', { key: 'zoom' }); assert.deepStrictEqual(o.S().queue, ['fruit']); o.ctl('adjp', { p: 'p1', d: 50 }); assert.strictEqual(o.S().players.p1.pts, 50);
+/* 3. Running order and score fixes belong to the host alone */
+var o = night(3, 0, 9); o.ctl('queue', { op: 'add', key: 'vote' }); o.ctl('queue', { op: 'add', key: 'zoom' }); o.ctl('queue', { op: 'up', key: 'zoom' });
+o.E.handle({ p: 'p1', t: 'ctl', c: 'queue', a: { op: 'del', key: 'zoom' } }, o.now()); assert.deepStrictEqual(o.S().queue, ['zoom', 'vote']);
+o.ctl('play', { key: 'zoom' }); assert.deepStrictEqual(o.S().queue, ['vote']); o.ctl('adjp', { p: 'p1', d: 50 }); assert.strictEqual(o.S().players.p1.pts, 50);
 var looks = {}; var L = night(15, 0, 3); for (var i in L.S().players) { var p = L.S().players[i]; looks[p.av + '/' + p.col] = 1; } assert.strictEqual(Object.keys(looks).length, 15, 'fifteen different characters');
-assert.strictEqual(bad.length, 0); console.log('buzzer, fruit, running order: all checks passed');
+console.log('buzzer, running order: all checks passed');

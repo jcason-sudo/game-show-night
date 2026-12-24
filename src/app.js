@@ -116,6 +116,7 @@
   function hnow() { var n = Date.now() - clockOff; if (S && S.paused && S.pat) { return S.pat; } return n; }
   function tname(t) { return S.teams[t] ? S.teams[t].name : ''; }
   function gameTitle(key) { for (var i = 0; i < C.rounds.length; i++) { if (C.rounds[i].key === key) { return C.rounds[i].title; } } return key; }
+  function gameNote(key) { for (var i = 0; i < C.rounds.length; i++) { if (C.rounds[i].key === key) { return C.rounds[i].note || ''; } } return ''; }
   function rankList() { var out = []; S.order.forEach(function (id) { var p = S.players[id]; if (p) { out.push({ p: id, n: p.n, pts: p.pts, t: p.t }); } }); out.sort(function (a, b) { return b.pts - a.pts; }); return out; }
   function pname(pid) { return pid && S.players[pid] ? S.players[pid].n : 'Someone'; }
   function pteam(pid) { return pid && S.players[pid] ? S.players[pid].t : 0; }
@@ -413,7 +414,7 @@
     function stepText() { // how far through the game we are; it lives in the top bar, not above every headline
       var ph = S.phase, a = null, w = 'question';
       if (/^vote_/.test(ph)) { a = S.q; } else if (/^ml_/.test(ph)) { a = S.ml; } else if (/^num_/.test(ph)) { a = S.nm; }
-      else if (/^cr_/.test(ph)) { a = S.cr; w = S.cr.fruit ? 'round' : 'question'; } else if (/^scr_/.test(ph)) { a = S.ws; w = 'word'; }
+      else if (/^cr_/.test(ph)) { a = S.cr;  } else if (/^scr_/.test(ph)) { a = S.ws; w = 'word'; }
       else if (/^zoom_/.test(ph)) { a = S.z; w = 'picture'; } else if (/^phrase_/.test(ph)) { a = S.ph; w = 'puzzle'; }
       else if (/^feud_/.test(ph)) { a = S.f; w = 'survey'; } else if (ph === 'fam_q' || ph === 'fam_rv') { a = S.fq; w = 'person'; }
       return a ? ', ' + w + ' ' + a.n + ' of ' + a.of : '';
@@ -460,7 +461,7 @@
     }
     function gmenuHtml() {
       var h = '<div class="h2">Pick a game</div><div class="gmenu">';
-      for (var i = 0; i < C.order.length; i++) { var k = C.order[i], n = S.played[k] || 0, qn = S.queue.indexOf(k); h += '<button class="gtile' + (n ? ' done' : '') + (qn === 0 ? ' nextg' : '') + '" data-a="s_game" data-v="' + k + '">' + esc(gameTitle(k)) + (qn >= 0 ? '<small>' + (qn === 0 ? 'up next' : 'number ' + (qn + 1)) + '</small>' : (n ? '<small>played</small>' : '')) + '</button>'; }
+      for (var i = 0; i < C.order.length; i++) { var k = C.order[i], n = S.played[k] || 0, qn = S.queue.indexOf(k); h += '<button class="gtile' + (n ? ' done' : '') + (qn === 0 ? ' nextg' : '') + '" data-a="s_game" data-v="' + k + '">' + esc(gameTitle(k)) + (qn >= 0 ? '<small>' + (qn === 0 ? 'up next' : 'number ' + (qn + 1)) + '</small>' : (n ? '<small>played</small>' : (gameNote(k) ? '<small>for close family</small>' : ''))) + '</button>'; }
       return h + '</div><div class="lineup">' + (S.boss ? '<b>' + esc(pname(S.boss)) + '</b> (the host) picks the game' : 'Pick here') + (S.short ? ' &middot; short games' : '') + ' &middot; ' + S.round + ' played so far</div>';
     }
     function waitHtml() { // names of players who are here but have not answered yet
@@ -616,7 +617,7 @@
       if (ph === 'zoom_q' || ph === 'zoom_ans' || ph === 'zoom_reveal') { return zoomHtml(); }
       if (ph === 'phrase_turn' || ph === 'phrase_solve' || ph === 'phrase_reveal') { return phraseHtml(); }
       if (ph === 'feud_face' || ph === 'feud_pick' || ph === 'feud_reveal') { return feudHtml(); }
-      if (ph === 'cr_q') { return '<div class="h2 lone">' + esc(S.cr.text) + '</div>' + (S.cr.used && S.cr.used.length ? '<div class="used2">Already said: ' + esc(S.cr.used.join(', ')) + '</div>' : '') + castHtml() + '<div class="status">' + (S.cr.fruit ? 'Type it on your phone. Close spelling counts. ' : 'Type the most obscure right answer you can. ') + waitHtml() + '</div>' + timerHtml(46000); }
+      if (ph === 'cr_q') { return '<div class="h2 lone">' + esc(S.cr.text) + '</div>' + castHtml() + '<div class="status">' + 'Type the most obscure right answer you can. ' + waitHtml() + '</div>' + timerHtml(46000); }
       if (ph === 'cr_judge' || ph === 'cr_reveal') {
         var rows = S.cr.rows, two = rows.length > 6, three = rows.length > 12, ch = '<div class="h2">' + esc(S.cr.text) + '</div><div class="crl' + (three ? ' three' : (two ? ' two' : '')) + '">';
         for (var ci = 0; ci < rows.length && ci < 18; ci++) {
@@ -629,7 +630,7 @@
         }
         ch += '</div>';
         if (ph === 'cr_judge') { return ch + '<div class="status go">The judge is deciding</div>' + timerHtml(75000); }
-        return ch + '<div class="status">' + (S.rv.allSame ? 'Everybody said the same thing. ' : (S.rv.who ? (S.cr.fruit ? 'Weirdest: ' : 'Most obscure: ') + esc(S.rv.who) + '. ' : '')) + (S.solo ? '' : gainsHtml(S.rv)) + '</div>';
+        return ch + '<div class="status">' + (S.rv.allSame ? 'Everybody said the same thing. ' : (S.rv.who ? 'Most obscure: ' + esc(S.rv.who) + '. ' : '')) + (S.solo ? '' : gainsHtml(S.rv)) + '</div>';
       }
       if (ph === 'round_end') { return '<div class="h2">Scores after ' + esc(S.re.title) + '</div>' + (S.solo ? '' : barsHtml()) + ranksHtml(S.solo ? 18 : (NT() > 3 ? 3 : 6)); }
       if (ph === 'final') {
@@ -862,7 +863,7 @@
         }
       }
       h += '<h3 class="big3">' + (q.length ? 'All games' : 'Tap a game to start it') + '</h3><p class="small">Tap a name to play it now. Tap Line up to add it to tonight\'s running order.</p><div class="glist">';
-      for (var i = 0; i < C.order.length; i++) { var k = C.order[i], n = S.played[k] || 0; var inq = q.indexOf(k) >= 0; h += '<div class="grow"><button class="pbtn gbig' + (n ? ' done' : '') + '" data-a="c_play" data-v="' + k + '"><span>' + esc(gameTitle(k)) + '</span>' + (n ? '<small>played</small>' : '') + '</button><button class="lineupb' + (inq ? ' on' : '') + '" data-a="c_q" data-v="' + (inq ? 'del,' : 'add,') + k + '">' + (inq ? 'Lined up' : 'Line up') + '</button></div>'; }
+      for (var i = 0; i < C.order.length; i++) { var k = C.order[i], n = S.played[k] || 0; var inq = q.indexOf(k) >= 0; h += '<div class="grow"><button class="pbtn gbig' + (n ? ' done' : '') + '" data-a="c_play" data-v="' + k + '"><span>' + esc(gameTitle(k)) + '</span>' + (n ? '<small>played</small>' : '') + (gameNote(k) ? '<em>' + esc(gameNote(k)) + '</em>' : '') + '</button><button class="lineupb' + (inq ? ' on' : '') + '" data-a="c_q" data-v="' + (inq ? 'del,' : 'add,') + k + '">' + (inq ? 'Lined up' : 'Line up') + '</button></div>'; }
       h += '</div><button class="pbtn plain c' + (S.short ? ' sel' : '') + '" data-a="c_short">Short games: ' + (S.short ? 'on' : 'off') + '</button>';
       h = S.phase === 'lobby' ? teamSetupHtml() + h : h + teamSetupHtml();   // before the first game, teams come first
       if (S.round > 0) { h += '<button class="pbtn plain c" data-a="c_end">Finish the night and show the winner</button>'; }
@@ -1006,7 +1007,7 @@
       }
       if (ph === 'cr_q') {
         lk = locked('Answer locked in'); if (lk) { return lk; }
-        return '<div class="q">' + esc(S.cr.text) + '</div>' + (S.cr.fruit ? '<p class="small">Spell it however you like. Same fruit as somebody else? You split the points.' + (S.cr.used.length ? ' Already said: ' + esc(S.cr.used.join(', ')) + '.' : '') + '</p>' : '<p class="small">One answer. The most obscure right answer wins. Spelling does not matter. If someone else types the same thing, you split the points.</p>') + '<input class="field" id="crin" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Your answer"><button class="pbtn go" data-a="cr">Lock it in</button>';
+        return '<div class="q">' + esc(S.cr.text) + '</div>' + '<p class="small">One answer. The most obscure right answer wins. Spelling does not matter. If someone else types the same thing, you split the points.</p>' + '<input class="field" id="crin" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Your answer"><button class="pbtn go" data-a="cr">Lock it in</button>';
       }
       if (ph === 'cr_judge') {
         if (S.boss !== pid) { return '<h2>The judge is deciding</h2>' + watch(); }
@@ -1024,7 +1025,7 @@
       if (ph === 'cr_reveal') {
         var mineR = null; S.cr.rows.forEach(function (r) { if (r.p === pid) { mineR = r; } });
         if (!mineR) { return '<h2>No answer from you</h2>' + watch(); }
-        return '<h2>' + (mineR.st === 'ok' ? mineR.pts + ' points' : '0 points') + '</h2><p>' + (mineR.st === 'ok' ? esc(mineR.name) + ': ' + esc(mineR.tier) + ', worth ' + mineR.base + '.' + (mineR.dup > 1 ? ' ' + mineR.dup + ' of you typed it, so the points are split.' : ' Nobody else in the room typed it.') + (mineR.crown ? (S.cr.fruit ? ' Weirdest in the room: 50 extra!' : ' Most obscure answer in the room: 50 extra!') : '') : esc(mineR.text) + ': ' + esc(mineR.why || 'not accepted.')) + '</p>' + watch();
+        return '<h2>' + (mineR.st === 'ok' ? mineR.pts + ' points' : '0 points') + '</h2><p>' + (mineR.st === 'ok' ? esc(mineR.name) + ': ' + esc(mineR.tier) + ', worth ' + mineR.base + '.' + (mineR.dup > 1 ? ' ' + mineR.dup + ' of you typed it, so the points are split.' : ' Nobody else in the room typed it.') + (mineR.crown ? ' Most obscure answer in the room: 50 extra!' : '') : esc(mineR.text) + ': ' + esc(mineR.why || 'not accepted.')) + '</p>' + watch();
       }
       if (ph === 'final') {
         var endBtn = S.boss === pid ? '<button class="pbtn go" data-a="c_again">New night, same players</button>' : '';
