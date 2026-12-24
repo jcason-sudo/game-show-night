@@ -1,0 +1,94 @@
+{
+ "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+ "contentVersion": "1.0.0.0",
+ "metadata": {
+  "description": "Three narrow permissions for the live game show host: use the AI models, write its own spending counter, and switch itself off at the daily cap."
+ },
+ "resources": [
+  {
+   "type": "Microsoft.Authorization/roleDefinitions",
+   "apiVersion": "2022-04-01",
+   "name": "[guid(resourceGroup().id,'stop-ace')]",
+   "properties": {
+    "roleName": "Game show: Ace may stop itself",
+    "description": "Lets the live host switch itself off at the daily cap. Nothing else.",
+    "type": "CustomRole",
+    "permissions": [
+     {
+      "actions": [
+       "Microsoft.App/containerApps/stop/action"
+      ],
+      "notActions": []
+     }
+    ],
+    "assignableScopes": [
+     "[resourceGroup().id]"
+    ]
+   }
+  },
+  {
+   "type": "Microsoft.Authorization/roleAssignments",
+   "apiVersion": "2022-04-01",
+   "scope": "Microsoft.App/containerApps/ace",
+   "name": "[guid(resourceGroup().id,'stop-ace-assign')]",
+   "properties": {
+    "roleDefinitionId": "[resourceId('Microsoft.Authorization/roleDefinitions',guid(resourceGroup().id,'stop-ace'))]",
+    "principalId": "[reference(resourceId('Microsoft.App/containerApps','ace'),'2025-01-01','full').identity.principalId]",
+    "principalType": "ServicePrincipal"
+   },
+   "dependsOn": [
+    "[resourceId('Microsoft.Authorization/roleDefinitions',guid(resourceGroup().id,'stop-ace'))]"
+   ]
+  },
+  {
+   "type": "Microsoft.Authorization/roleAssignments",
+   "apiVersion": "2022-04-01",
+   "scope": "[concat('Microsoft.Storage/storageAccounts/ace',uniqueString(resourceGroup().id),'/tableServices/default/tables/ace')]",
+   "name": "[guid(resourceGroup().id,'table-ace')]",
+   "properties": {
+    "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions','0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3')]",
+    "principalId": "[reference(resourceId('Microsoft.App/containerApps','ace'),'2025-01-01','full').identity.principalId]",
+    "principalType": "ServicePrincipal"
+   }
+  },
+  {
+   "type": "Microsoft.Resources/deployments",
+   "apiVersion": "2022-09-01",
+   "name": "ace-models",
+   "resourceGroup": "azure-signup-rg",
+   "properties": {
+    "mode": "Incremental",
+    "expressionEvaluationOptions": {
+     "scope": "inner"
+    },
+    "parameters": {
+     "p": {
+      "value": "[reference(resourceId('Microsoft.App/containerApps','ace'),'2025-01-01','full').identity.principalId]"
+     }
+    },
+    "template": {
+     "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+     "contentVersion": "1.0.0.0",
+     "parameters": {
+      "p": {
+       "type": "string"
+      }
+     },
+     "resources": [
+      {
+       "type": "Microsoft.Authorization/roleAssignments",
+       "apiVersion": "2022-04-01",
+       "scope": "Microsoft.CognitiveServices/accounts/305agentic-resource",
+       "name": "[guid(resourceGroup().id,'ace-openai-user')]",
+       "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions','5e0bd9bd-7b93-4f28-af87-19fc36ad61bd')]",
+        "principalId": "[parameters('p')]",
+        "principalType": "ServicePrincipal"
+       }
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
