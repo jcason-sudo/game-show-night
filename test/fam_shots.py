@@ -60,6 +60,7 @@ async def main():
             if rnd == 0:
                 await tv.screenshot(path='test/shots/fam_4_tv_reveal.png'); await phones[who].screenshot(path='test/shots/fam_4_phone_subject.png'); await phones[voters[0]].screenshot(path='test/shots/fam_4_phone_right.png')
             await james.click('.bossbar [data-a=c_next]'); await asyncio.sleep(1.2)
+            if await tv.evaluate("RCS.phase") == 'standings': await james.click('.bossbar [data-a=c_next]'); await asyncio.sleep(1.2)
         st = await S(); ok(st['phase'] == 'round_end', 'the game ends after everyone has had a turn')
         ok(not errors, 'no page errors ' + str(errors))
         await br.close()

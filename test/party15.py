@@ -22,6 +22,7 @@ async def main():
         ph = []
         for i, n in enumerate(NAMES):
             p = await (await br.new_context(viewport={'width': 390, 'height': 800}, has_touch=True, is_mobile=True)).new_page()
+            await p.add_init_script("""window.SpeechRecognition=window.webkitSpeechRecognition=function(){var r=this;r.abort=function(){};r.start=function(){setTimeout(function(){var L=RC.content.phrases,m=RCS.ph.mask.join(''),ans='';L.forEach(function(x){var t=x.p||x[0]||x.t||x.text;if(!t)return;if(t.length===m.length&&t.toUpperCase().replace(/[A-Z]/g,'#')===m.toUpperCase().replace(/[A-Z_]/g,'#')&&(x.h||x[1]||x.hint)===RCS.ph.hint)ans=t;});var a=[{transcript:'completely wrong words'},{transcript:ans.toLowerCase()}];a.isFinal=true;r.onresult({results:[a]});r.onend();},400)}};""")
             p.on('pageerror', lambda e, n=n: errors.append(n + ': ' + str(e)))
             await p.goto(BASE + '?r=' + room + '&' + RELAY + '&pid=u' + str(i) + ('&h=' + key if i == 0 else ''))
             await p.wait_for_selector('#nm'); await p.fill('#nm', n)
@@ -70,7 +71,7 @@ async def main():
         await asyncio.sleep(1.2); st = await S(); ok(st['phase'] == 'zoom_ans' and st['turn'] != t1, 'wrong vote: the floor went to ' + st['players'][st['turn'] or 'u0']['n']); left = (st['deadline'] - st['now']) / 1000; ok(left > 9, 'with a fresh clock (%.0f s left)' % left)
         await tv.screenshot(path=shot + 'tv_07_next.png'); await T.screenshot(path=shot + 'ph_11_hadgo.png')
         await ph[int(st['turn'][1:])].click('[data-a=ans][data-v="%d"]' % (await answer())); await asyncio.sleep(3); st = await S(); ok(st['phase'] == 'zoom_reveal', 'right vote ends the picture'); await tv.screenshot(path=shot + 'tv_08_reveal.png')
-        await nxt(); st = await S(); modes = [st['z']['mode']]
+        await nxt(); await asyncio.sleep(.4); st = await S(); ok(st['phase'] == 'standings', 'the leaderboard comes after the picture'); await tv.screenshot(path=shot + 'tv_08b_board.png'); await ph[1].screenshot(path=shot + 'ph_11b_board.png'); print('  Ace:', st['say']['text']); await nxt(); st = await S(); modes = [st['z']['mode']]
         # how the picture opens up
         import time
         for sec in (2, 9, 16, 24, 32, 41):
@@ -86,11 +87,29 @@ async def main():
         for g, n in (('zoom', '30'), ('likely', '20'), ('feud', '21'), ('phrase', '22'), ('board', '23'), ('num', '24'), ('crillion', '25'), ('scramble', '26'), ('fam', '27'), ('tf', '28'), ('decade', '29')):
             await tap(J, '[data-a=c_play][data-v=%s]' % g, 1.2); await tv.screenshot(path=shot + 'tv_%s_%s_intro.png' % (n, g)); await nxt(); await tv.screenshot(path=shot + 'tv_%s_%s.png' % (n, g)); await ph[1].screenshot(path=shot + 'ph_%s_%s.png' % (n, g))
             if g == 'feud':
-                await ph[6].wait_for_selector('.buzz.isopen', timeout=20000)
-                for i in (6, 8): await ph[i].tap('[data-a=buzz]')
-                await asyncio.sleep(1.7); st = await S(); ok(st['phase'] == 'feud_pick', 'Survey Says: line formed, floor to ' + st['players'][st['turn']]['n']); await tv.screenshot(path=shot + 'tv_21_feud_vote.png'); await ph[int(st['turn'][1:])].screenshot(path=shot + 'ph_21_feud_vote.png')
+                for i, p in enumerate(ph):
+                    order = [(i * 3 + x) % 8 for x in range(5)] if i else [0, 1, 2, 3, 4]
+                    for x in order: await p.click('[data-a=fpick][data-v="%d"]' % x)
+                    if i == 1: await p.screenshot(path=shot + 'ph_21_feud_vote.png', full_page=True)
+                    if i == 9: await tv.screenshot(path=shot + 'tv_21_feud_vote.png')
+                    await p.click('[data-a=flock]')
+                await asyncio.sleep(1.5); st = await S(); ok(st['phase'] == 'feud_reveal' and len(st['f']['rows']) == 15, 'Survey Says: all 15 voted, best ballot: ' + st['rv']['who'])
+                await asyncio.sleep(7.5); await tv.screenshot(path=shot + 'tv_21_feud_reveal.png'); await ph[1].screenshot(path=shot + 'ph_21_feud_reveal.png'); print('  Ace:', st['say']['text'])
+            if g == 'phrase':
+                await ph[3].click('[data-a=buzz]'); await ph[3].wait_for_selector('#micb'); await asyncio.sleep(.5); await ph[3].click('#micb'); await asyncio.sleep(1.2)
+                ok(len(await ph[3].input_value('#solve')) > 3, 'Phrase Fever: the spoken phrase lands in the box: ' + await ph[3].input_value('#solve')); await ph[3].screenshot(path=shot + 'ph_22_mic.png')
+                await ph[3].click('[data-a=solve]'); await asyncio.sleep(1.5); st = await S(); ok(st['phase'] == 'phrase_reveal', 'and it solves the puzzle, even with the wrong word heard first')
             ov = await tv.evaluate("(function(){var s=document.getElementById('stage');return s.scrollHeight-s.clientHeight})()"); ok(ov <= 4, g + ' fits on the TV (over by %d px)' % ov)
             await J.click('.bossbar [data-a=c_menu]'); await asyncio.sleep(.4); await tap(J, '.sheet [data-a=c_tomenu]')
+        # the end of a game: skip to it, say yes to more rounds, then no
+        await tap(J, '[data-a=c_play][data-v=tf]', 1.2); await nxt()
+        for q in range(5):
+            for i, p in enumerate(ph): await p.click('[data-a=vote][data-v="%d"]' % ((i + q) % 2 if i != 12 else 1))
+            await asyncio.sleep(1.3); await nxt()
+            if q < 4: await nxt()
+        st = await S(); ok(st['phase'] == 'round_end', 'five rounds, then the scores'); print('  Ace:', st['say']['text']); await tv.screenshot(path=shot + 'tv_39_more.png'); await J.screenshot(path=shot + 'ph_39_more.png')
+        await tap(J, '#pbody [data-a=c_more]', 1.2); st = await S(); ok(st['phase'] == 'vote_q' and st['q']['n'] == 1, 'yes: more rounds of the same game'); await asyncio.sleep(1)
+        await J.click('.bossbar [data-a=c_switch]'); await asyncio.sleep(.4); await J.click('.bossbar [data-a=c_switch]'); await asyncio.sleep(1); st = await S(); ok(st['phase'] == 'menu', 'Switch game goes back to the list')
         await tap(J, '#pbody [data-a=c_end]', 2); await tv.screenshot(path=shot + 'tv_40_final.png'); await ph[1].screenshot(path=shot + 'ph_40_final.png'); st = await S(); ok(st['phase'] == 'final', 'owner ended the night and showed the winner')
         ok(not errors, 'no page errors ' + str(errors[:4])); await br.close()
     print('FAILED: ' + '; '.join(fails) if fails else 'ALL PASSED'); sys.exit(1 if fails else 0)

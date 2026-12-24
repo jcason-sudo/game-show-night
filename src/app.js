@@ -94,7 +94,10 @@
   }
   function savedVoice(list) { var k = lsGet('gn_voice') || ''; for (var i = 0; i < list.length; i++) { if (k && (list[i].voiceURI === k || list[i].name === k)) { return i; } } return list.length ? 0 : -1; }
   /* Say it a sentence or two at a time: some voices stop dead after about 14 seconds of one long line, and short pieces sound livelier. */
+  function shown(t) { return String(t).replace(/\u0002[^\u0003]*\u0003/g, '').replace(/\s+/g, ' ').replace(/^ | $/g, ''); }   // what the TV writes: everything but the roasts
+  function aloud(t) { return String(t).replace(/[\u0002\u0003]/g, ''); }
   function sayParts(text) {
+    text = aloud(text);
     var bits = String(text).match(/[^.!?]+[.!?]*\s*/g) || [String(text)], out = [], cur = '';
     bits.forEach(function (b) { if (cur && (cur + b).length > 140) { out.push(cur); cur = ''; } cur += b; });
     if (cur) { out.push(cur); } return out;
@@ -110,7 +113,7 @@
   }
 
   /* ---------------- shared ---------------- */
-  var VERSION = 6;         // must match the engine's state version
+  var VERSION = 7;         // must match the engine's state version
   var S = null;            // latest public state
   var clockOff = 0;        // my clock minus the TV's clock
   function hnow() { var n = Date.now() - clockOff; if (S && S.paused && S.pat) { return S.pat; } return n; }
@@ -271,7 +274,7 @@
     if (!(saved && E.load(saved) && E.state().room === ROOM && E.state().v === VERSION)) { E.init(ROOM, Date.now()); } // a room saved by an older version starts fresh
     S = E.state();
     var seen = {}, seenList = [], dirty = true, lastPub = 0, lastSeq = 0, lastIn = Date.now(), lastKick = 0;
-    var unlocked = false, soundOn = true, menuOpen = false, lastSay = S.say.id, lastFx = S.fx.id, talkTimer = null, lastX = S.f ? S.f.x : 0;
+    var unlocked = false, soundOn = true, menuOpen = false, lastSay = S.say.id, lastFx = S.fx.id, talkTimer = null;
     var qrMade = {};
     function qrFor(url) { if (!qrMade[url]) { try { var qr = qrcode(0, 'M'); qr.addData(url); qr.make(); qrMade[url] = qr.createSvgTag(6, 12); } catch (e) { qrMade[url] = ''; } } return qrMade[url]; }
     var JOINURL = HERE + '?r=' + ROOM + (qs.relay ? '&relay=' + qs.relay : '');
@@ -388,6 +391,7 @@
       speak(VOICE_DEMO);
     }
     function speak(text) {
+      text = aloud(text);
       var host = document.getElementById('host');
       if (host) { host.className = 'host talk'; }
       if (talkTimer) { clearTimeout(talkTimer); }
@@ -417,7 +421,9 @@
       else if (/^cr_/.test(ph)) { a = S.cr;  } else if (/^scr_/.test(ph)) { a = S.ws; w = 'word'; }
       else if (/^zoom_/.test(ph)) { a = S.z; w = 'picture'; } else if (/^phrase_/.test(ph)) { a = S.ph; w = 'puzzle'; }
       else if (/^feud_/.test(ph)) { a = S.f; w = 'survey'; } else if (ph === 'fam_q' || ph === 'fam_rv') { a = S.fq; w = 'person'; }
-      return a ? ', ' + w + ' ' + a.n + ' of ' + a.of : '';
+      else if (/^board_[qr]/.test(ph)) { a = S.bq; w = 'pick'; }
+      var np = 0, nw = S.now || Date.now(); S.order.forEach(function (id) { if (S.players[id] && nw - S.players[id].seen < 30000) { np++; } });
+      return (a ? ', ' + w + ' ' + a.n + ' of ' + a.of : '') + '. ' + np + (np === 1 ? ' player' : ' players');
     }
     function topHtml() {
       var sub = S.phase === 'lobby' ? 'Join on your phone' : (S.phase === 'menu' ? 'Pick a game' : (S.phase === 'final' ? 'Final score' : esc(S.rt || '') + stepText()));
@@ -440,9 +446,14 @@
       for (var t = 0; t < NT(); t++) { h += (t ? ' &nbsp; ' : '') + '<span class="t' + t + 'c">' + esc(tname(t)) + ' +' + (rv.gains[t] || 0) + '</span>'; }
       return h;
     }
-    function ranksHtml(max) { // every player's own points, best first
-      var rk = rankList(), h = '<div class="ranks' + (Math.min(max, rk.length) > 12 ? ' many' : '') + '">';
-      for (var i = 0; i < rk.length && i < max; i++) { h += '<div class="rk"><b>' + (i + 1) + '</b>' + face(rk[i].p, i === 0 ? 'joy' : (i > 1 && i === rk.length - 1 ? 'sad' : 'happy')) + '<span class="t' + (S.solo ? (i === 0 ? 0 : 1) : rk[i].t) + 'c">' + esc(rk[i].n) + '</span><i>' + rk[i].pts + '</i></div>'; }
+    function ranksHtml(max, moves) { // every player's own points, best first; last place is always on the list
+      var rk = rankList(), n = rk.length, h = '<div class="ranks' + (Math.min(max, n) > 12 ? ' many' : (moves && n <= 6 ? ' few' : '')) + '">', i;
+      for (i = 0; i < n; i++) {
+        if (n > max && i >= max - 1 && i < n - 1) { continue; }
+        var mv = moves && S.sb && S.sb.rows[rk[i].p], last = i === n - 1 && n > 2 && rk[0].pts !== rk[i].pts;
+        h += '<div class="rk' + (moves && i === 0 ? ' first' : '') + (moves && last ? ' last' : '') + '"><b>' + (i + 1) + '</b>' + face(rk[i].p, i === 0 ? 'joy' : (last ? 'sad' : 'happy')) + '<span class="t' + (S.solo ? (i === 0 ? 0 : 1) : rk[i].t) + 'c">' + esc(rk[i].n) + '</span>' +
+          (mv && mv.up ? '<u class="' + (mv.up > 0 ? 'up' : 'dn') + '">' + (mv.up > 0 ? 'up ' : 'down ') + Math.abs(mv.up) + '</u>' : '') + '<i>' + rk[i].pts + '</i></div>';
+      }
       return h + '</div>';
     }
     function hostStepHtml() { // nobody runs the night yet: only the host code is shown
@@ -540,7 +551,7 @@
       var miss = '<div class="miss">Misses ';
       for (var k = 0; k < 5; k++) { miss += '<i class="' + (k < S.miss ? 'x' : '') + '">' + (k < S.miss ? 'X' : '') + '</i>'; }
       h += '<div class="used">Used: ' + (S.used ? esc(S.used.split('').join(' ')) : 'none yet') + '</div>' + miss + '</div>';
-      if (S.phase === 'phrase_solve') { h += '<div class="status go">' + who(S.solver) + ' is solving...</div>' + timerHtml(25000); }
+      if (S.phase === 'phrase_solve') { h += '<div class="status go">' + who(S.solver) + ' is solving...</div>' + timerHtml(30000); }
       else {
         var lastTxt = '';
         if (S.last && S.last.l) { lastTxt = S.last.n ? esc(S.last.who) + ' found ' + S.last.n + ' ' + S.last.l + (S.last.n > 1 ? "'s" : '') + '. ' : 'No ' + S.last.l + '. '; }
@@ -550,19 +561,19 @@
       return h;
     }
     function feudHtml() {
-      var f = S.f, h = '<div class="h2">' + esc(f.q) + (f.mult > 1 ? ' <span class="dbl">Double points</span>' : '') + '</div><div class="fwrap"><div class="slots">';
-      for (var i = 0; i < 5; i++) {
-        var s = f.slots[i];
-        h += s ? '<div class="slot shown' + (s.hit ? '' : ' missed') + '"><span class="no">' + (i + 1) + '</span>' + esc(s.text) + '<span class="vt">' + s.votes + ' said this</span><span class="pt">' + s.pts + '</span></div>' : '<div class="slot"><span class="no">' + (i + 1) + '</span></div>';
+      var f = S.f, i, h = '<div class="h2">' + esc(f.q) + (f.mult > 1 ? ' <span class="dbl">Double points</span>' : '') + '</div>';
+      if (S.phase === 'feud_vote') {
+        h += '<div class="fopts">'; for (i = 0; i < f.o.length; i++) { h += '<span>' + esc(f.o[i]) + '</span>'; }
+        return h + '</div>' + castHtml() + '<div class="status">Pick your top 5 on your phone, most popular first. ' + waitHtml() + '</div>' + timerHtml(f.ms);
       }
-      h += '</div><div class="fside"><div class="strikes">';
-      for (var k = 0; k < 3; k++) { h += '<b class="' + (k < f.strikes ? 'x' : '') + '">X</b>'; }
-      h += '</div>' + (S.phase === 'feud_pick' && f.mode === 'face' ? '' : '<div class="pot">' + f.pot + '<small> points found</small></div>');
-      if (S.phase === 'feud_face') { h += S.bzw ? '<div class="status go">BUZZ!</div>' : '<div class="status wait" data-open="' + S.openAt + '" data-go="1" data-on="Green! Buzz!" data-off="Wait for green...">Wait for green...</div><div class="pickwhy">Before green: minus 50 and back of the line.</div>'; }
-      else if (S.phase === 'feud_pick' && f.mode === 'face') { h += votePanel(''); }
-      else if (S.phase === 'feud_pick') { h += '<div class="status">' + who(S.turn) + ', pick an answer on your phone' + (f.mode !== 'face' && f.nx ? '<br><small>Next up if that is right: ' + esc(f.nx) + '. A miss passes to the next team.</small>' : '') + '</div>'; }
-      else { h += '<div class="status">' + (S.rv.solo ? 'Board finished' : 'Board finished. Points were scored as each answer was found.') + '</div>'; }
-      return h + '</div></div>' + (S.phase === 'feud_pick' ? timerHtml(f.mode === 'steal' ? 25000 : (f.mode === 'face' ? 14000 : 18000)) : '');
+      h += '<div class="fwrap"><div class="slots">';   // the board turns over from number 5 up to number 1
+      for (i = 0; i < 5; i++) { var s = f.slots[i]; h += '<div class="slot shown turn" style="-webkit-animation-delay:' + ((4 - i) * 1.3).toFixed(1) + 's;animation-delay:' + ((4 - i) * 1.3).toFixed(1) + 's"><span class="no">' + (i + 1) + '</span>' + esc(s.text) + '<span class="pt">' + s.votes + '</span></div>'; }
+      h += '</div><div class="ballots' + (f.rows.length > 8 ? ' two' : '') + '">';
+      f.rows.slice(0, 16).forEach(function (r) {
+        var dots = ''; for (var d = 0; d < 5; d++) { dots += '<i class="m' + (r.m[d] || 0) + '"></i>'; }
+        h += '<div class="bal' + (r.crown ? ' crown' : '') + '">' + face(r.p, r.crown ? 'joy' : (r.pts ? 'happy' : 'sad')) + '<span>' + esc(pname(r.p)) + '</span><em>' + dots + '</em><b>' + r.pts + '</b></div>';
+      });
+      return h + (f.rows.length ? '' : '<div class="status">Nobody voted</div>') + '</div></div><div class="status small2">' + (S.rv.who ? 'Best ballot: ' + esc(S.rv.who) + '. ' : '') + '<i class="m2"></i> right place <i class="m1"></i> on the board' + (S.solo ? '' : '. Each team scores its average.') + '</div>';
     }
     function barsHtml() {
       var max = 1, t, h = '<div class="bars' + (NT() > 3 ? ' many' : '') + '">';
@@ -616,7 +627,7 @@
       if (ph === 'board_q' || ph === 'board_reveal') { return clueHtml(); }
       if (ph === 'zoom_q' || ph === 'zoom_ans' || ph === 'zoom_reveal') { return zoomHtml(); }
       if (ph === 'phrase_turn' || ph === 'phrase_solve' || ph === 'phrase_reveal') { return phraseHtml(); }
-      if (ph === 'feud_face' || ph === 'feud_pick' || ph === 'feud_reveal') { return feudHtml(); }
+      if (ph === 'feud_vote' || ph === 'feud_reveal') { return feudHtml(); }
       if (ph === 'cr_q') { return '<div class="h2 lone">' + esc(S.cr.text) + '</div>' + castHtml() + '<div class="status">' + 'Type the most obscure right answer you can. ' + waitHtml() + '</div>' + timerHtml(46000); }
       if (ph === 'cr_judge' || ph === 'cr_reveal') {
         var rows = S.cr.rows, two = rows.length > 6, three = rows.length > 12, ch = '<div class="h2">' + esc(S.cr.text) + '</div><div class="crl' + (three ? ' three' : (two ? ' two' : '')) + '">';
@@ -632,7 +643,10 @@
         if (ph === 'cr_judge') { return ch + '<div class="status go">The judge is deciding</div>' + timerHtml(75000); }
         return ch + '<div class="status">' + (S.rv.allSame ? 'Everybody said the same thing. ' : (S.rv.who ? 'Most obscure: ' + esc(S.rv.who) + '. ' : '')) + (S.solo ? '' : gainsHtml(S.rv)) + '</div>';
       }
-      if (ph === 'round_end') { return '<div class="h2">Scores after ' + esc(S.re.title) + '</div>' + (S.solo ? '' : barsHtml()) + ranksHtml(S.solo ? 18 : (NT() > 3 ? 3 : 6)); }
+      if (ph === 'standings' || ph === 'round_end') {
+        return '<div class="h2">' + (ph === 'standings' ? 'Leaderboard' : 'Scores after ' + esc(S.re.title)) + '</div>' + (S.solo ? '' : barsHtml()) + ranksHtml(S.solo ? 18 : (NT() > 3 ? 4 : 8), true) +
+          (ph === 'round_end' ? '<div class="status go ask">' + esc(pname(S.boss)) + ', play ' + S.re.more + ' more rounds? Yes or no?</div>' : '');
+      }
       if (ph === 'final') {
         var conf = '', cols = ['#F0643A', '#5BC0EB', '#F9D648', '#7BD389'];
         for (var i = 0; i < 28; i++) { conf += '<div class="conf" style="left:' + ((i * 37) % 100) + '%;background:' + cols[i % 4] + ';-webkit-animation-delay:' + ((i * 0.23) % 3.4) + 's;animation-delay:' + ((i * 0.23) % 3.4) + 's"></div>'; }
@@ -654,8 +668,9 @@
         if (E._private && E._private().zs) { zoomPreload(E._private().zs); }
         put('zpic', zoomPic()); put('zsidebox', zoomSide());
       }
-      put('bubble', esc(S.phase === 'intro' ? 'Rules first, then a quick example.' + (S.boss ? ' ' + pname(S.boss) + ' can start as soon as you are ready.' : '') : S.phase === 'lobby' || !S.say.text ? (S.boss ? 'Scan the code with your phone camera to join. ' + pname(S.boss) + ' is the host.' : 'Host, scan the code with your phone camera to take control.') : S.say.text));
-      var stg = document.getElementById('stage'), floorOpen = S.phase === 'zoom_ans' || (S.phase === 'feud_pick' && S.f && S.f.mode === 'face');
+      var bub = document.getElementById('bubble'); if (bub) { bub.className = 'bubble' + (shown(S.say.text).length > 330 ? ' long2' : (shown(S.say.text).length > 175 ? ' long' : '')); }
+      put('bubble', esc(S.phase === 'intro' ? 'Rules first, then a quick example.' + (S.boss ? ' ' + pname(S.boss) + ' can start as soon as you are ready.' : '') : S.phase === 'lobby' || !S.say.text ? (S.boss ? 'Scan the code with your phone camera to join. ' + pname(S.boss) + ' is the host.' : 'Host, scan the code with your phone camera to take control.') : (shown(S.say.text) || (S.phase === 'standings' ? 'Here is the leaderboard.' : ''))));
+      var stg = document.getElementById('stage'), floorOpen = S.phase === 'zoom_ans';
       if (stg) { stg.className = 'stage' + (floorOpen ? ' green' : ''); }
       if (S.fs && S.fs.id !== lastFs) { lastFs = S.fs.id; cache.toast = null; put('toast', '<div class="toast">' + esc(S.fs.n) + ' tapped before green: minus 50 and back of the line</div>'); }
       if (S.toastN && S.toastN.id !== lastTn) { lastTn = S.toastN.id; cache.toast = null; put('toast', '<div class="toast">' + esc(S.toastN.text) + '</div>'); }
@@ -668,7 +683,6 @@
         '<button data-a="s_unhost">Change the host (new host code)</button><button data-a="s_menu">Close</button></div>' : '');
       if (S.say.id !== lastSay) { lastSay = S.say.id; speak(S.say.text); }
       if (S.fx.id !== lastFx) { lastFx = S.fx.id; sfx(S.fx.name); }
-      if (S.f && S.f.x !== lastX) { if (S.f.x > lastX && (S.phase === 'feud_pick' || S.phase === 'feud_reveal')) { cache.xl = null; put('xl', '<div class="bigx">X</div>'); } lastX = S.f.x; }
       tickUI();
     }
     function act(a, v) {
@@ -847,6 +861,33 @@
         setTimeout(function () { try { sayWith(syn, text, v); } catch (e) { } }, 80);
       } catch (e2) { }
     }
+    /* Speech to text, done by the phone's own browser. It fills the box; the player checks it and taps Solve. */
+    var Rec = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, recBad = false;
+    function canHear() { return !!Rec && !recBad; }
+    function micStop() { if (rec) { var r0 = rec; rec = null; try { r0.abort(); } catch (e) { } } }
+    function micSay(label, note) { var b = document.getElementById('micb'), n = document.getElementById('micn'); if (b) { b.innerHTML = label; b.className = 'pbtn mic' + (label === 'Listening...' ? ' on' : ''); } if (n) { n.innerHTML = esc(note); } }
+    function micStart() {
+      if (rec) { micStop(); micSay('Say it', 'Stopped. Tap to try again.'); return; }
+      try {
+        var r = rec = new Rec(), got = false, k = S.k; ui.heard = null;
+        r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+        r.onresult = function (ev) {
+          if (rec !== r || !S || S.k !== k) { return; }
+          var res = ev.results[ev.results.length - 1], list = [], i, el = document.getElementById('solve');
+          for (i = 0; i < res.length; i++) { list.push(String(res[i].transcript).replace(/^\s+|\s+$/g, '').substring(0, 80)); }
+          if (!list[0] || !el) { return; }
+          got = true; el.value = list[0]; ui.heard = list;
+          if (res.isFinal) { micSay('Say it again', 'Is that right? Then tap Solve.'); }
+        };
+        r.onerror = function (ev) {
+          if (rec !== r) { return; } rec = null;
+          if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { micSay('Say it', 'The microphone is blocked for this page. Type it instead, or allow the microphone in the browser.'); }
+          else { micSay('Say it', ev.error === 'no-speech' ? 'I did not hear anything. Tap and try again.' : 'That did not work. Try again, or type it.'); }
+        };
+        r.onend = function () { if (rec !== r) { return; } rec = null; micSay(got ? 'Say it again' : 'Say it', got ? 'Is that right? Then tap Solve.' : 'I did not hear anything. Tap and try again.'); };
+        r.start(); micSay('Listening...', 'Say the whole phrase now.');
+      } catch (e) { rec = null; recBad = true; micSay('Say it', 'This browser cannot listen. Type it instead.'); }
+    }
     function myRank() { var rk = rankList(); for (var i = 0; i < rk.length; i++) { if (rk[i].p === pid) { return i + 1; } } return 0; }
     function standing() { // one line of score, for whichever way the show is being played
       if (S.solo) { var rk = rankList(); return '<p>' + (rk.length ? esc(rk[0].n) + ' leads with ' + rk[0].pts + '. ' : '') + 'You are number ' + myRank() + ' with ' + (me() ? me().pts : 0) + '.</p>'; }
@@ -977,19 +1018,28 @@
       if (ph === 'phrase_solve') {
         if (S.solver !== pid) { return '<h2>' + esc(pname(S.solver)) + ' is solving</h2>' + watch(); }
         if (s) { return '<h2>Sent</h2>' + watch(); }
-        return '<h2>Type the whole phrase</h2><div class="pmask">' + esc(S.ph.mask.join('')) + '</div><input class="field" id="solve" autocomplete="off" autocapitalize="characters" placeholder="THE PHRASE" style="font-size:20px"><button class="pbtn go" data-a="solve">Solve</button><p class="small">Close spelling counts.</p>';
+        return '<h2>' + (canHear() ? 'Say or type the whole phrase' : 'Type the whole phrase') + '</h2><div class="pmask">' + esc(S.ph.mask.join('')) + '</div>' + (canHear() ? '<button class="pbtn mic" data-a="mic" id="micb">Say it</button><p class="small" id="micn">Tap, then speak clearly, close to the phone.</p>' : '') + '<input class="field" id="solve" autocomplete="off" autocapitalize="characters" placeholder="THE PHRASE" style="font-size:20px"><button class="pbtn go" data-a="solve">Solve</button><p class="small">Close spelling counts.</p>';
       }
       if (ph === 'phrase_reveal') { return '<h2>' + esc(S.rv.text) + '</h2>' + watch(); }
-      if (ph === 'feud_face') { return '<div class="q">' + esc(S.f.q) + '</div>' + buzzBtn(); }
-      if (ph === 'feud_pick') {
-        if (!mine && S.f.mode === 'face') { return lineHtml(); }
-        if (!mine) { return '<h2>' + esc(pname(S.turn)) + ' is choosing</h2>' + watch(pteam(S.turn) === m.t ? 'Help your teammate. Shout it out!' : ''); }
-        if (s) { return '<h2>' + esc(s.label) + '</h2>' + watch(); }
-        h = '<div class="mine"><h2>' + esc(m.n) + ', vote?</h2>' + clockHtml() + '</div><div class="q">' + esc(S.f.q) + '</div>';
-        for (var o = 0; o < S.f.o.length; o++) { if (S.f.tried.indexOf(o) < 0) { h += '<button class="pbtn plain c" data-a="fpick" data-v="' + o + '">' + esc(S.f.o[o]) + '</button>'; } }
-        return h;
+      if (ph === 'feud_vote') {
+        if (s) { return '<h2>Ballot locked in</h2><ol class="myb">' + (ui.fv && ui.fv.k === S.k ? ui.fv.a : []).map(function (x) { return '<li>' + esc(S.f.o[x]) + '</li>'; }).join('') + '</ol>' + watch(); }
+        var fa = ui.fv && ui.fv.k === S.k ? ui.fv.a : [];
+        h = '<div class="q">' + esc(S.f.q) + '</div><p class="fhelp">' + (fa.length < 5 ? 'Tap your <b>number ' + (fa.length + 1) + '</b> answer' : 'All five picked') + '</p>';
+        for (var o = 0; o < S.f.o.length; o++) { var at = fa.indexOf(o); h += '<button class="pbtn plain rankb' + (at >= 0 ? ' sel' : '') + '" data-a="fpick" data-v="' + o + '"><b>' + (at >= 0 ? at + 1 : '') + '</b><span>' + esc(S.f.o[o]) + '</span></button>'; }
+        return h + '<button class="pbtn go" data-a="flock"' + (fa.length < 5 ? ' disabled' : '') + '>Lock in my five</button><p class="small">Tap an answer again to take it out. If time runs out, what you have picked counts.</p>';
       }
-      if (ph === 'feud_reveal' || ph === 'round_end') { return '<h2>Scores</h2>' + standing() + (S.solo ? '' : '<p>You have ' + m.pts + ' points of your own, number ' + myRank() + ' of ' + S.order.length + '.</p>') + watch(); }
+      if (ph === 'feud_reveal') {
+        var mr = null; S.f.rows.forEach(function (x) { if (x.p === pid) { mr = x; } });
+        if (!mr) { return '<h2>No ballot from you</h2>' + watch(); }
+        return '<div class="pface">' + face(pid, mr.crown ? 'joy' : (mr.pts ? 'happy' : 'sad')) + '</div><h2>' + (mr.crown ? 'Best ballot! ' : '') + mr.pts + ' points</h2><ol class="myb">' + mr.a.map(function (x, i) { return '<li class="m' + mr.m[i] + '">' + esc(S.f.o[x]) + '<small>' + ['not on the board', 'on the board', 'right place'][mr.m[i]] + '</small></li>'; }).join('') + '</ol>';
+      }
+      if (ph === 'standings' || ph === 'round_end') {
+        var rkN = myRank(), all = S.order.length, sbm = S.sb && S.sb.rows[pid], lastP = rkN === all && all > 2;
+        h = '<div class="pface">' + face(pid, rkN === 1 ? 'joy' : (lastP ? 'sad' : 'happy')) + '</div><h2>' + (rkN === 1 ? 'You are winning!' : (lastP ? 'You are last' : 'You are number ' + rkN + ' of ' + all)) + '</h2>' +
+          '<p>' + m.pts + ' points' + (sbm && ph === 'standings' ? (sbm.g > 0 ? ', ' + sbm.g + ' of them just now.' : '. Nothing that time.') : '.') + (lastP ? ' Somebody has to be.' : '') + '</p>';
+        if (ph === 'round_end' && S.boss === pid) { h += '<h3 class="big3">Play ' + S.re.more + ' more rounds of ' + esc(S.re.title) + '?</h3><button class="pbtn go" data-a="c_more">Yes, ' + S.re.more + ' more rounds</button><button class="pbtn plain c" data-a="c_next">No, pick another game</button>'; }
+        return h + (S.boss === pid ? '' : watch());
+      }
       if (ph === 'fam_in') {
         lk = locked('Got it. Your secret is safe'); if (lk) { return lk; }
         return '<div class="q">One true thing about you that most people here do not know</div><p class="small">One short sentence that starts with "I". Example: I once lived on a boat. The game will hide it among three made-up ones, so do not tell anyone.</p><input class="field fact" id="famin" maxlength="100" autocomplete="off" placeholder="I ..."><div class="half"><button class="pbtn go" data-a="fam" data-v="1">Send<br><small>I am a kid</small></button><button class="pbtn go" data-a="fam" data-v="0">Send<br><small>I am a grown-up</small></button></div>';
@@ -1055,9 +1105,9 @@
       else if (ae && ae.tagName === 'INPUT' && (ae.id === 'wordin' || ae.id === 'numin' || ae.id === 'crin') && S && cache.pbodyK === S.k && !(S.acted && S.acted[pid]) && !sentHere()) { /* typing an answer: wait */ }
       else { var oldK = cache.pbodyK; if (put('pbody', html)) { cache.pbodyK = S ? S.k : ''; if (cache.pbodyK !== oldK) { cache.pbodyAt = Date.now(); } } }
       var isBoss = S && S.boss === pid && !!m;
-      var inGame = S && S.phase !== 'lobby' && S.phase !== 'menu' && S.phase !== 'final';
-      var passive = S && /^intro$|_reveal$|^round_end$/.test(S.phase);
-      put('pboss', isBoss ? '<div class="bossbar">' + (inGame ? (passive ? '<button data-a="c_next">' + (S.phase === 'intro' ? 'Start now' : 'Next') + '</button>' : '<button class="alt wide" data-a="c_next">Skip this one</button>') + '<button class="alt" data-a="c_pause">' + (S.paused ? 'Go' : 'Pause') + '</button>' : '') +
+      var inGame = S && S.phase !== 'lobby' && S.phase !== 'menu' && S.phase !== 'final' && S.phase !== 'round_end';
+      var passive = S && /^intro$|_reveal$|^fam_rv$|^standings$/.test(S.phase);
+      put('pboss', isBoss ? '<div class="bossbar">' + (inGame ? (passive ? '<button data-a="c_next">' + (S.phase === 'intro' ? 'Start now' : 'Next') + '</button>' : '<button class="alt wide" data-a="c_next">Skip this one</button>') + '<button class="alt" data-a="c_pause">' + (S.paused ? 'Go' : 'Pause') + '</button><button class="alt' + (ui.confirm === 'c_switch' ? ' sure' : '') + '" data-a="c_switch">' + (ui.confirm === 'c_switch' ? 'Sure?' : 'Switch game') + '</button>' : '') +
         '<button class="alt' + (inGame ? '' : ' wide') + '" data-a="c_menu">' + (ui.menu ? 'Close' : (inGame ? 'Host' : 'Host controls: players, teams, restart')) + '</button></div>' : '');
       var sheet = '';
       if (isBoss && ui.menu) {
@@ -1096,13 +1146,13 @@
       var ae2 = document.activeElement;
       if (ae2 && ae2.tagName === 'INPUT' && /^tn\d$/.test(ae2.id) && sheet) { /* typing a team name: do not redraw */ } else {
       put('psheet', sheet); }
-      var myVote = S && m && !S.paused && S.turn === pid && (S.phase === 'zoom_ans' || S.phase === 'feud_pick') && !sentHere(), shell = document.querySelector('.ph');
+      var myVote = S && m && !S.paused && S.turn === pid && S.phase === 'zoom_ans' && !sentHere(), shell = document.querySelector('.ph');
       if (shell) { shell.className = 'ph' + (myVote ? ' myvote' : ''); }
       if (myVote && ui.buzzedK !== S.k) { ui.buzzedK = S.k; try { if (navigator.vibrate) { navigator.vibrate([120, 60, 120]); } } catch (e10) { } }
       tickUI();
     }
-    var GUARD = { ans: 1, vote: 1, mlv: 1, fpick: 1, tile: 1, c_next: 1, c_crj: 1, famv: 1 };
-    var CONFIRM = { c_restart: 1, c_again: 1, c_reset: 1, c_kick: 1 };
+    var GUARD = { ans: 1, vote: 1, mlv: 1, tile: 1, c_next: 1, c_crj: 1, famv: 1 };
+    var CONFIRM = { c_switch: 1, c_restart: 1, c_again: 1, c_reset: 1, c_kick: 1 };
     function onAct(b) {
       var a = b.getAttribute('data-a'), v = b.getAttribute('data-v'), el;
       if (CONFIRM[a]) { var ck = a === 'c_kick' ? 'k' + v : a; if (ui.confirm !== ck) { ui.confirm = ck; render(); return; } }
@@ -1159,6 +1209,8 @@
       else if (a === 'fam') { el = document.getElementById('famin'); if (!el || el.value.replace(/[^A-Za-z0-9]/g, '').length < 6) { if (el) { el.focus(); } return; } var ftxt = el.value; el.blur(); doAct({ t: 'fam', text: ftxt, kid: v === '1' ? 1 : 0 }, ''); }
       else if (a === 'famv') { doAct({ t: 'famv', a: +v }, 'ABCD'.charAt(+v)); }
       else if (a === 'cr') { el = document.getElementById('crin'); if (!el || !el.value.replace(/\s/g, '')) { if (el) { el.focus(); } return; } var ctxt = el.value; el.blur(); doAct({ t: 'cr', text: ctxt }, ctxt); }
+      else if (a === 'c_switch') { ui.confirm = ''; ctl('menu'); ui.menu = false; }
+      else if (a === 'c_more') { ctl('more', { k: S.k }); }
       else if (a === 'c_tomenu') { ctl('menu'); ui.menu = false; }
       else if (a === 'tile') { var cl = v.split(','); doAct({ t: 'pick', c: +cl[0], l: +cl[1] }, 'Picked'); }
       else if (a === 'buzz') {
@@ -1169,8 +1221,14 @@
       }
       else if (a === 'ans') { doAct({ t: 'ans', a: +v }, S.phase === 'board_q' && S.q && S.q.o ? S.q.o[+v] : 'Answer sent'); }
       else if (a === 'letter') { doAct({ t: 'letter', l: v }, v); }
-      else if (a === 'solve') { el = document.getElementById('solve'); if (!el || !el.value) { return; } var txt = el.value; el.blur(); doAct({ t: 'solve', text: txt }, 'Sent'); }
-      else if (a === 'fpick') { doAct({ t: 'fpick', o: +v }, 'Answer sent'); }
+      else if (a === 'solve') { el = document.getElementById('solve'); if (!el || !el.value) { return; } var txt = el.value; el.blur(); micStop(); doAct({ t: 'solve', text: txt, alts: ui.heard && ui.heard[0] === txt ? ui.heard.slice(1) : [] }, 'Sent'); }
+      else if (a === 'mic') { micStart(); }
+      else if (a === 'fpick') { // build the ballot: tap to add in order, tap again to take out
+        if (!ui.fv || ui.fv.k !== S.k) { ui.fv = { k: S.k, a: [], q: 0 }; }
+        var fi = ui.fv.a.indexOf(+v); if (fi >= 0) { ui.fv.a.splice(fi, 1); } else if (ui.fv.a.length < 5) { ui.fv.a.push(+v); } else { return; }
+        ui.fv.q++; if (ui.fv.a.length) { send({ t: 'fv', k: S.k, a: ui.fv.a.slice(), q: ui.fv.q }); } render();
+      }
+      else if (a === 'flock') { if (ui.fv && ui.fv.k === S.k && ui.fv.a.length === 5) { doAct({ t: 'fv', a: ui.fv.a.slice(), q: ui.fv.q + 1, l: 1 }, 'Locked in'); } }
       else if (a === 'c_next') { ctl('next', { k: S.k }); }
       else if (a === 'c_pause') { ctl('pause'); }
       else if (a === 'c_menu') { ui.menu = !ui.menu; }
@@ -1192,5 +1250,18 @@
     render();
   }
 
+  /* Browsers, and TVs above all, like to keep an old copy of a page. Ask which version is the newest, and load it once if this is not it. */
+  (function () {
+    if (!window.GSN_BUILD || !/^http/.test(location.protocol)) { return; }
+    try {
+      var x = new XMLHttpRequest(); x.open('GET', 'version.txt?t=' + Date.now(), true);
+      x.onload = function () {
+        var v = String(x.responseText).replace(/\s/g, ''); if (x.status !== 200 || !/^[0-9a-f]{10}$/.test(v) || v === window.GSN_BUILD || qs.u === v) { return; }
+        var q = location.search.replace(/([?&])u=[^&]*&?/, '$1').replace(/[?&]$/, '');
+        location.replace(location.pathname + q + (q ? '&' : '?') + 'u=' + v);
+      };
+      x.send();
+    } catch (e) { }
+  })();
   if (ROLE === 'screen') { screen(); } else if (ROLE === 'play') { phone(); } else { home(); }
 })();

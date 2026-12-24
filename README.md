@@ -38,7 +38,7 @@ The TV has a Menu too (also Space or Enter for Next, P for Pause, M for Menu on 
 
 ## The buzzer
 
-Zoom Out and the Survey Says face-off use a buzzer. The button says **WAIT**. After a pause nobody can predict, it turns green.
+Zoom Out uses a buzzer. The button says **WAIT**. After a pause nobody can predict, it turns green.
 
 - Everyone who buzzes after green gets in line. The line stays open for about a second, so slow phones and slow fingers make it.
 - The front of the line is not the fastest finger. First come people who waited for green, then (in team play) teams that have not had a try, then whoever has had the fewest turns this game, and only then the quickest.
@@ -56,11 +56,11 @@ Zoom Out and the Survey Says face-off use a buzzer. The button says **WAIT**. Af
 | Know Your Family | Everyone types one true thing about themselves that most people do not know. The game hides it among three made-up facts on the same topic. Everybody else votes for the true one: 100 points for picking it, and the person scores for everyone they fool. |
 | Zoom Out | A real photograph of a famous place starts as a tight, blurry close-up and pulls back over 45 seconds. Two styles alternate: one only zooms out, the other creeps back in now and then. Nothing is sharp until past the half-way point. Wait for green, then buzz. |
 | Closest Call | Every answer is a number. Closest guess wins. |
-| Phrase Fever | Take turns picking letters. Anyone can try to solve. Close spelling counts. |
+| Phrase Fever | Take turns picking letters. Anyone can try to solve, by saying the phrase into the phone or typing it. Close spelling counts. |
 | Name That Decade | Something happened. In which decade? |
 | Word Scramble | Unscramble the word. First in wins 150, everyone else can still earn 40. Close spelling counts. |
 | Crillion | Everyone types one answer to the same question. The more obscure the answer, the more it is worth: Everybody says it 10, Common 30, Rare 60, Deep cut 85, One in a million 100. If two players type the same answer they split the points. The single most obscure answer in the room wins 50 extra. Spelling does not matter. A wrong answer scores zero. |
-| Survey Says | Find the top 5 answers of 1,000 imaginary people. Wait for GO, then buzz. Three strikes and the next team can steal. |
+| Survey Says | Everybody votes. Eight answers; each player ranks the five they think are most popular. On the board 20 points, exactly the right place 50, best ballot in the room 50 extra. In team play a team scores its average. |
 
 Questions do not repeat until a game's whole pool has been used. The TV remembers what it has shown, also across nights.
 
@@ -91,7 +91,7 @@ Questions do not repeat until a game's whole pool has been used. The TV remember
 
 - Avatar host (prototype, off by default): add `?avatar=demo` to the link to see where a talking avatar would stand and how the show flows. The real Azure connection needs a token address on a private server; see `docs/avatar-plan.md`.
 
-- Survey Says (teams): a right answer scores at once for the team that found it and the next teammate picks; a wrong answer is a strike and the turn passes to the next team; three strikes ends the board. Each team starts with whoever joined it first, and the TV names who is next.
+- Every game is five rounds (three with short games on). After every question the leaderboard shows, and Ace says a word about whoever is last. After five rounds the owner is asked: more rounds, yes or no? **Switch game** leaves at any time. Roasts are spoken, never written on the TV.
 - Crillion: the host never judges. Without a live AI judge, an answer that is not on the sheet scores nothing. The prompt for an Opus judge is in `docs/crillion-judge-prompt.md`.
 - Phrase Fever (teams): anyone on the team whose turn it is taps a letter (first tap counts, 14 seconds). Anyone in the room can solve at any time.
 - The host has a British, teasing script. TV Menu > Voice cycles through the voices the browser has, British ones first. Edge on a laptop has the most natural ones.
@@ -109,3 +109,5 @@ Questions do not repeat until a game's whole pool has been used. The TV remember
 - `python3 test/fam_shots.py` plays Know Your Family with four phones and saves screenshots.
 - `python3 test/teams_shots.py` checks that people join with only a name and that the host can make, name and fill teams.
 - `python3 test/avatar_shots.py` shows the avatar demo and runs the connection code against a stand-in for Azure.
+
+- The page checks `version.txt` when it opens and reloads itself if the browser kept an old copy.

@@ -55,6 +55,7 @@ async def main():
         await asyncio.sleep(max(0, t0 + 52.5 - time.time()))
         st = await S()
         if st['phase'] == 'zoom_reveal': await tv.screenshot(path='test/shots/zoom_reveal_timeout.png'); await james.click('.bossbar [data-a=c_next]'); await asyncio.sleep(1.2)
+        if (await S())['phase'] == 'standings': await james.click('.bossbar [data-a=c_next]'); await asyncio.sleep(1.2)
         st = await S(); ok(st['phase'] == 'zoom_q' and st['z']['n'] == 2, 'on picture 2')
         await asyncio.sleep(8)
         await mia.wait_for_selector('.buzz.isopen', timeout=16000); await mia.tap('.buzz'); await asyncio.sleep(2.4)

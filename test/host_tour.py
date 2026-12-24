@@ -81,7 +81,7 @@ async def main():
         q1 = (await S())['q']['text']
         await asyncio.sleep(1.0); await tap(james, '.sheet [data-a=c_skipq]'); await asyncio.sleep(1.2); await panel(james, False)
         ok((await S())['phase'] == 'vote_reveal', 'skipped the question (straight to the answer)')
-        await tap(james, '.bossbar [data-a=c_next]'); await asyncio.sleep(1.0)
+        await tap(james, '.bossbar [data-a=c_next]'); await asyncio.sleep(1.2); await tap(james, '.bossbar [data-a=c_next]'); await asyncio.sleep(1.0)
         st = await S(); ok(st['phase'] == 'vote_q' and st['q']['n'] == 2, 'on question 2')
         await tap(mia, '#pbody [data-a=vote][data-v="0"]'); await asyncio.sleep(0.5)
         await tap(james, '.bossbar [data-a=c_pause]'); await tap(james, '.bossbar [data-a=c_pause]')

@@ -45,6 +45,7 @@ function play(seed, nPlayers, teamSplit, skill) {
       else { E.handle({ p: 'p0', t: 'ctl', c: 'end' }, now); }
       continue;
     }
+    if (E.state().phase === 'round_end') { seen.round_end = 1; E.handle({ p: 'p1', t: 'ctl', c: 'more' }, now); assert.strictEqual(E.state().phase, 'round_end', 'only the owner decides'); now += 1000; E.handle({ p: 'p0', t: 'ctl', c: rnd() < 0.25 ? 'more' : 'next' }, now); assert.notStrictEqual(E.state().phase, 'round_end'); continue; }
     S = E.state(); var P = E._private();
     seen[S.phase] = (seen[S.phase] || 0) + 1;
     for (i = 0; i < nPlayers; i++) { if (rnd() < 0.3) { E.handle(hi(i), now); } }
@@ -67,14 +68,14 @@ function play(seed, nPlayers, teamSplit, skill) {
     else if (ph === 'scr_q' && rnd() < 0.5) { E.handle({ p: pid, t: 'word', k: k, text: good ? P.word.toLowerCase() : 'zzz' }, now); }
     else if (ph === 'board_pick' && rnd() < 0.5) { E.handle({ p: S.turn, t: 'pick', k: k, c: Math.floor(rnd() * 5), l: Math.floor(rnd() * 4) }, now); }
     else if (ph === 'board_q' && rnd() < 0.5) { E.handle({ p: pid, t: 'ans', k: k, a: good ? P.cur.a : Math.floor(rnd() * 4) }, now); }
-    else if ((ph === 'zoom_q' || ph === 'feud_face') && rnd() < 0.35) { if (rnd() < 0.2) { E.handle({ p: pid, t: 'buzz', k: k, early: 1 }, now); } else if (now >= S.openAt) { E.handle({ p: pid, t: 'buzz', k: k, dt: Math.floor(rnd() * 900) }, now); } }
+    else if (ph === 'zoom_q' && rnd() < 0.35) { if (rnd() < 0.2) { E.handle({ p: pid, t: 'buzz', k: k, early: 1 }, now); } else if (now >= S.openAt) { E.handle({ p: pid, t: 'buzz', k: k, dt: Math.floor(rnd() * 900) }, now); } }
     else if (ph === 'zoom_ans' && rnd() < 0.6) { E.handle({ p: S.turn, t: 'ans', k: k, a: good ? P.cur.a : Math.floor(rnd() * 4) }, now); }
     else if (ph === 'phrase_turn') {
       if (rnd() < 0.08) { E.handle({ p: pid, t: 'buzz', k: k }, now); }
       else if (rnd() < 0.5) { E.handle({ p: S.turn, t: 'letter', k: k, l: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.charAt(Math.floor(rnd() * 26)) }, now); }
     }
     else if (ph === 'phrase_solve' && rnd() < 0.4) { E.handle({ p: S.solver, t: 'solve', k: k, text: good ? P.ph.toLowerCase() : 'wrong answer' }, now); }
-    else if (ph === 'feud_pick' && rnd() < 0.5) { E.handle({ p: S.turn, t: 'fpick', k: k, o: Math.floor(rnd() * 8) }, now); }
+    else if (ph === 'feud_vote' && rnd() < 0.5) { var ords = [0, 1, 2, 3, 4, 5, 6, 7].sort(function () { return rnd() - 0.5; }).slice(0, rnd() < 0.8 ? 5 : 3); E.handle({ p: pid, t: 'fv', k: k, a: good ? E._private().fq[S.fi].top : ords, q: 1, l: rnd() < 0.8 ? 1 : 0 }, now); }
     if (rnd() < 0.01) { E.handle({ p: 'p0', t: 'ctl', c: 'pause' }, now); now += 5000; E.handle({ p: 'p0', t: 'ctl', c: 'pause' }, now); }
     E.tick(now);
     // dump/load must round-trip mid-game (TV page reload)
@@ -99,7 +100,7 @@ for (var seed = 1; seed <= 300; seed++) {
   for (var k in r.seen) { phases[k] = 1; }
   if (seed <= 4) { out.push('seed ' + seed + ' players ' + n + ' scores ' + r.scores.join('-') + ' game minutes ' + r.minutes); }
 }
-var need = ['fam_in', 'fam_q', 'fam_rv', 'intro', 'vote_q', 'vote_reveal', 'board_pick', 'board_q', 'board_reveal', 'zoom_q', 'zoom_ans', 'zoom_reveal', 'phrase_turn', 'phrase_solve', 'phrase_reveal', 'feud_face', 'feud_pick', 'feud_reveal', 'round_end', 'ml_q', 'ml_reveal', 'num_q', 'num_reveal', 'scr_q', 'scr_reveal', 'menu', 'cr_q', 'cr_judge', 'cr_reveal'];
+var need = ['fam_in', 'fam_q', 'fam_rv', 'intro', 'vote_q', 'vote_reveal', 'board_pick', 'board_q', 'board_reveal', 'zoom_q', 'zoom_ans', 'zoom_reveal', 'phrase_turn', 'phrase_solve', 'phrase_reveal', 'feud_vote', 'feud_reveal', 'round_end', 'standings', 'ml_q', 'ml_reveal', 'num_q', 'num_reveal', 'scr_q', 'scr_reveal', 'menu', 'cr_q', 'cr_judge', 'cr_reveal'];
 need.forEach(function (p) { assert.ok(phases[p], 'phase never reached: ' + p); });
 
 // content sanity
@@ -274,7 +275,7 @@ assert.ok(C.board.length >= 5 && C.zoom.length >= 5 && C.phrases.length >= 4 && 
 
 // Questions do not repeat until the pool has been used up
 (function () {
-  var E = RC.createEngine(RC.content, { rand: lcg(21) }), now = 11000000, seen = {}, games = Math.floor(RC.content.votes.length / 8);
+  var E = RC.createEngine(RC.content, { rand: lcg(21) }), now = 11000000, seen = {}, games = Math.floor(RC.content.votes.length / 5);
   E.init('RPT', now); E.handle({ p: 'h', t: 'hello', name: 'H', team: 0, ep: 1, h: E.hostKey() }, now);
   for (var g = 0; g < games; g++) {
     E.handle({ p: 'h', t: 'ctl', c: 'play', a: { key: 'vote' } }, now); now += 2000;
@@ -282,7 +283,7 @@ assert.ok(C.board.length >= 5 && C.zoom.length >= 5 && C.phrases.length >= 4 && 
     E._private().vq.forEach(function (q) { assert.ok(!seen[q.q], 'repeated before the pool ran out: ' + q.q); seen[q.q] = 1; });
     E.handle({ p: 'h', t: 'ctl', c: 'menu' }, now);
   }
-  assert.strictEqual(Object.keys(seen).length, games * 8);
+  assert.strictEqual(Object.keys(seen).length, games * 5);
 })();
 
 console.log(out.join('\n'));
@@ -335,6 +336,7 @@ console.log('OK: 300 simulated games finished (team and solo play; 5-game, 4-gam
     assert.strictEqual(S.players[voters[1]].pts - before[voters[1]], 0);
     assert.strictEqual(S.players[who].pts - before[who], 70, 'the subject scores for the people they fooled');
     E.handle({ p: 'a', t: 'ctl', c: 'next', a: { k: S.k } }, now += 2000);
+    if (r < 2) { assert.strictEqual(st().phase, 'standings'); E.handle({ p: 'a', t: 'ctl', c: 'next', a: { k: st().k } }, now += 2000); }
   }
   assert.strictEqual(Object.keys(seenWho).length, 3);
   assert.strictEqual(st().phase, 'round_end');
@@ -422,3 +424,44 @@ console.log('OK: 300 simulated games finished (team and solo play; 5-game, 4-gam
 
 /* a TV that was saved in the middle of a game that no longer exists comes back at the game list */
 (function () { var E = RC.createEngine(C, {}); E.init('T', 1); var d = JSON.parse(E.dump()); d.S.cur = 'fruit'; d.S.phase = 'cr_q'; d.S.queue = ['fruit', 'vote']; assert.ok(E.load(JSON.stringify(d))); assert.strictEqual(E.state().phase, 'menu'); assert.deepStrictEqual(E.state().queue, ['vote']); console.log('OK: removed games do not break a saved night'); })();
+
+/* Survey Says: everybody ranks five; 20 for being on the board, 50 for the exact place, best ballot 50 more */
+(function () {
+  function game(teams) {
+    var E = RC.createEngine(C, {}), now = 1e6, i; E.init('T', now);
+    for (i = 0; i < 5; i++) { var m = { p: 'p' + i, t: 'hello', name: 'P' + i, ep: 1 }; if (!i) { m.h = E.hostKey(); } E.handle(m, now); }
+    function ctl(c, a) { E.handle({ p: 'p0', t: 'ctl', c: c, a: a }, now); }
+    if (teams) { ctl('nteams', { n: 2 }); ['p0', 'p1', 'p2'].forEach(function (p) { ctl('move', { p: p, t: 0 }); }); ['p3', 'p4'].forEach(function (p) { ctl('move', { p: p, t: 1 }); }); }
+    ctl('play', { key: 'feud' }); now += 1000; ctl('next');
+    var S = E.state(); assert.strictEqual(S.phase, 'feud_vote'); assert.ok(!S.f.votes && !S.f.top && !S.f.slots[0], 'phones cannot see the answers');
+    var top = E._private().fq[0].top, off = [0, 1, 2, 3, 4, 5, 6, 7].filter(function (x) { return top.indexOf(x) < 0; });
+    function vote(p, a, l, q) { E.handle({ p: p, t: 'fv', k: S.k, a: a, l: l, q: q || 1 }, now); }
+    vote('p0', top, 1);                                                          // perfect
+    vote('p1', [top[1], top[0], top[2], off[0], off[1]], 1);                     // two swapped, one exact
+    vote('p2', [off[0]], 0, 1); vote('p2', [off[0], top[1]], 0, 2); vote('p2', [off[0]], 0, 1);   // never locked in; the latest draft counts
+    vote('p3', [top[4], top[3], off[2], top[1], top[0]], 1); vote('p3', top, 1, 9);               // locked means locked
+    vote('p4', [0, 0, 1, 2, 3], 1); assert.ok(!S.acted.p4, 'the same answer twice is refused');
+    assert.strictEqual(S.phase, 'feud_vote', 'waits for everybody'); now += 120000; for (i = 0; i < 5; i++) { S.players['p' + i].seen = now; } E.tick(now); assert.strictEqual(S.phase, 'feud_reveal');
+    return S;
+  }
+  var S = game(false), P = S.players;
+  assert.deepStrictEqual([P.p0.pts, P.p1.pts, P.p2.pts, P.p3.pts, P.p4.pts], [300, 90, 50, 80, 0]);
+  S = game(true); assert.deepStrictEqual([S.teams[0].score, S.teams[1].score], [Math.round(440 / 3), 40], 'a team scores its average');
+  console.log('OK: Survey Says, everybody votes');
+})();
+
+/* The leaderboard comes after every question but the last, the owner is asked for more rounds, and the host reads the table */
+(function () {
+  var E = RC.createEngine(C, {}), now = 1e6, i, said = []; E.init('T', now);
+  for (i = 0; i < 6; i++) { var m = { p: 'p' + i, t: 'hello', name: 'P' + i, ep: 1 }; if (!i) { m.h = E.hostKey(); } E.handle(m, now); }
+  function ctl(c, a) { now += 1000; for (i = 0; i < 6; i++) { E.state().players['p' + i].seen = now; } E.handle({ p: 'p0', t: 'ctl', c: c, a: a }, now); }
+  ctl('play', { key: 'vote' }); assert.ok(/6/.test(E.state().say.text), 'says how many are playing'); ctl('next');
+  function five() { for (var q = 1; q <= 5; q++) {
+    var S = E.state(); assert.strictEqual(S.phase, 'vote_q'); assert.strictEqual(S.q.n + '/' + S.q.of, q + '/5');
+    for (i = 0; i < 6; i++) { E.handle({ p: 'p' + i, t: 'vote', k: S.k, a: i === 5 ? (E._private().cur.a + 1) % S.q.o.length : (i === 4 && q > 1 ? (E._private().cur.a + 1) % S.q.o.length : E._private().cur.a) }, now + i); }
+    assert.strictEqual(E.state().phase, 'vote_reveal'); ctl('next');
+    if (q < 5) { assert.strictEqual(E.state().phase, 'standings'); said.push(E.state().say.text); assert.ok(/last place, P5/.test(E.state().say.text), E.state().say.text); assert.ok(E.state().deadline - now >= 8000); ctl('next'); }
+  } assert.strictEqual(E.state().phase, 'round_end'); said.push(E.state().say.text); }
+  five(); assert.ok(/more rounds/.test(E.state().say.text) && !E.state().deadline, 'asks, and waits'); ctl('more'); five(); ctl('next'); assert.strictEqual(E.state().phase, 'menu');
+  assert.ok(said.join('').indexOf('{') < 0, 'no blanks left in the jokes'); console.log('OK: leaderboard, more rounds, live commentary. A sample:\n   ' + said.slice(2, 6).join('\n   '));
+})();

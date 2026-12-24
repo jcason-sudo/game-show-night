@@ -30,7 +30,7 @@ assert.ok(g.S().deadline - g.now() === 12000, 'with a fresh clock'); assert.stri
 g.step(12200); assert.strictEqual(g.S().turn, 'p11', 'too slow: next in line'); assert.strictEqual(g.S().players.p9.pts, -100);
 g.say('p11', { t: 'ans', a: a }); assert.strictEqual(g.S().phase, 'zoom_reveal'); assert.ok(g.S().players.p11.pts > 0);
 /* p5 has had a turn, so on the next picture somebody new goes first even if p5 is quicker */
-g.step(1000); g.ctl('next'); while (g.now() < g.S().openAt) { g.step(100); }
+g.step(1000); g.ctl('next'); assert.strictEqual(g.S().phase, 'standings'); g.step(1000); g.ctl('next'); while (g.now() < g.S().openAt) { g.step(100); }
 g.say('p5', { t: 'buzz', dt: 5 }); g.say('p2', { t: 'buzz', dt: 800 }); g.step(1300); assert.strictEqual(g.S().turn, 'p2');
 /* a buzz that was in the air when somebody got picked still joins the line */
 g.say('p7', { t: 'buzz', dt: 1500, k: g.E._private().lineK }); assert.ok(g.S().line.indexOf('p7') >= 0);
@@ -40,12 +40,12 @@ g.ctl('menu'); assert.strictEqual(g.S().phase, 'menu');
 function spread(teams) {
   var up = {}, i, n; for (n = 1; n <= 40; n++) {
     var h = night(15, teams, n * 977); h.ctl('play', { key: 'zoom' }); h.step(1000); h.ctl('next');
-    var guard = 0; while (/zoom/.test(h.S().phase) && guard++ < 3000) {
+    var guard = 0; while (/zoom|standings/.test(h.S().phase) && guard++ < 3000) {
       var S = h.S();
       if (S.phase === 'zoom_q' && h.now() < S.openAt) { h.say('p2', { t: 'buzz', early: 1, n: 0 }); }
       if (S.phase === 'zoom_q' && h.now() >= S.openAt && !S.bzw) { for (i = 0; i < 15; i++) { if (i === 1 || i === 2 || h.rnd() < 0.35) { h.say('p' + i, { t: 'buzz', dt: i === 1 ? 20 : (i === 2 ? 1 : 200 + Math.floor(h.rnd() * 700)) }); } } }
       if (S.phase === 'zoom_ans' && S.k !== h.lk) { h.lk = S.k; up[S.turn] = (up[S.turn] || 0) + 1; h.say(S.turn, { t: 'ans', a: h.rnd() < 0.4 ? h.E._private().cur.a : S.opts[0].i }); }
-      if (S.phase === 'zoom_reveal') { h.step(1000); h.ctl('next'); }
+      if (S.phase === 'zoom_reveal' || S.phase === 'standings') { h.step(1000); h.ctl('next'); }
       h.step(200);
     }
     assert.ok(guard < 3000, 'zoom game got stuck');

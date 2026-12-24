@@ -20,13 +20,14 @@ RC.createEngine = function (C, opts) {
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function range(n) { var a = []; for (var i = 0; i < n; i++) { a.push(i); } return a; }
   function pickOne(a) { return a[Math.floor(rnd() * a.length)]; }
+  var ALOUD = /^(tease|roast|stuck|tooSlow|newLead|closeRace|lead|tied|cold|hot|dropped|climbed|belowZero|gotNothing|faintPraise|nag|praise)/;
   function line(key, sub) { // one of the host's lines; {n}, {k}... are filled in from sub
     var set = C.lines[key] || [''], u = said[key] || (said[key] = []);
     if (u.length >= set.length) { u = said[key] = set.length > 1 ? [u[u.length - 1]] : []; }
     var left = []; for (var li = 0; li < set.length; li++) { if (u.indexOf(li) < 0) { left.push(li); } }
     var pickI = pickOne(left), t = set[pickI]; u.push(pickI);
     if (sub) { for (var k in sub) { if (sub.hasOwnProperty(k)) { t = t.split('{' + k + '}').join(sub[k]); } } }
-    return t;
+    return ALOUD.test(key) ? '\u0002' + t + '\u0003' : t;   // roasts are spoken, never written on the TV: the screen leaves out what is between these two marks
   }
   function clean(s, n) { s = String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').replace(/^ | $/g, ''); return s.substring(0, n); }
   function mc(item) { // shuffle options, remember where the right one landed
@@ -41,7 +42,10 @@ RC.createEngine = function (C, opts) {
   function fmt(n, plain) { var t = String(n); if (plain) { return t; } return t.replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function readMs(text) { return Math.min(9000, 1800 + String(text).length * 55); }
 
-  function say(text) { S.say = { id: S.say.id + 1, text: text }; }
+  function say(text) {
+    S.say = { id: S.say.id + 1, text: text };
+    if (S.deadline && /_reveal$|^fam_rv$/.test(S.phase)) { S.deadline = Math.max(S.deadline, S.t0 + 3500 + text.length * 68); }   // do not cut the host off
+  }
   function fx(name) { S.fx = { id: S.fx.id + 1, name: name }; }
   function setPhase(phase, now, dur) {
     kc++;
@@ -95,18 +99,68 @@ RC.createEngine = function (C, opts) {
   }
   function nm(pid) { return pid && pl(pid) ? pl(pid).n : 'Nobody'; }
   /* A line about who is winning, for the host to drop in every few questions. */
-  function standingLine() {
-    S.cc = (S.cc || 0) + 1;
-    if (S.cc % 3 !== 0) { return ''; }
-    if (S.solo) { var rk = ranking(); if (rk.length < 2 || !rk[0].pts) { return ''; } return rk[0].pts === rk[1].pts ? ' ' + rk[0].n + ' and ' + rk[1].n + ' are tied for first.' : ' ' + rk[0].n + ' is out in front, ' + (rk[0].pts - rk[1].pts) + ' ahead of ' + rk[1].n + '.'; }
-    var ld = leader(), second = -Infinity;
-    if (ld < 0) { return ' It is tied at the top. Anybody can take this.'; }
-    for (var t = 0; t < NT(); t++) { if (t !== ld && S.teams[t].score > second) { second = S.teams[t].score; } }
-    var gap = S.teams[ld].score - second;
-    return ' ' + S.teams[ld].name + (gap <= 100 ? ' lead by just ' + gap + '. This is close.' : ' are ' + gap + ' in front. Somebody catch them!');
+  function standingLine() { return ''; }   // the leaderboard after every question does this job now
+  /* What just happened to everybody's score: who moved, who is on a run, who is stuck. Called once per question. */
+  function track() {
+    var rk = ranking(), was = P.tr || {}, now2 = {}, i;
+    for (i = 0; i < rk.length; i++) {
+      var x = rk[i], o = was[x.p] || { pts: 0, rank: i, hot: 0, cold: 0, low: 0 }, g = x.pts - o.pts, first = !was[x.p];
+      now2[x.p] = { pts: x.pts, rank: i, gain: g, up: first ? 0 : o.rank - i, hot: g > 0 ? o.hot + 1 : 0, cold: g > 0 ? 0 : o.cold + 1, low: i === rk.length - 1 && rk.length > 2 ? o.low + 1 : 0 };
+    }
+    P.tr = now2;
+    S.sb = { rows: {}, k: rk.length };
+    for (i = 0; i < rk.length; i++) { var y = now2[rk[i].p]; S.sb.rows[rk[i].p] = { up: y.up, g: y.gain }; }
+  }
+  function commentary() { // the host reads the table: the leader, a couple of stories, and always a word for last place
+    var rk = ranking(), out = [], used = {}, i, tr = P.tr || {}, lead = '', second = '', gap = 0, tie = false;
+    if (S.solo) { if (rk.length > 1) { lead = rk[0].n; second = rk[1].n; gap = rk[0].pts - rk[1].pts; tie = gap === 0; } }
+    else { var tm = range(NT()).sort(function (a, b) { return S.teams[b].score - S.teams[a].score; }); lead = S.teams[tm[0]].name; second = S.teams[tm[1]].name; gap = S.teams[tm[0]].score - S.teams[tm[1]].score; tie = gap === 0; }
+    if (lead) {
+      if (tie) { out.push(line('tied')); }
+      else if (P.leadWas && P.leadWas !== lead) { out.push(line('newLead', { n: lead, m: P.leadWas })); }
+      else if (rnd() < 0.5 && gap > 60) { }                  // no news at the top: leave it out half the time
+      else if (gap <= 60) { out.push(line('closeRace', { n: lead, m: second, k: gap })); }
+      else if (S.solo) { out.push(line('leadSolo', { n: lead, p: rk[0].pts })); }
+      else { out.push(line('lead', { t: lead, p: S.teams[tm[0]].score })); }
+      if (!tie) { P.leadWas = lead; }
+    }
+    var c = [], nz = 0;
+    for (i = 0; i < rk.length; i++) { if (tr[rk[i].p] && tr[rk[i].p].gain > 0) { nz++; } }
+    for (i = 0; i < rk.length; i++) {
+      var t = tr[rk[i].p], id = rk[i].p, n = rk[i].n; if (!t || (S.solo && i === 0 && !t.hot) || i === rk.length - 1) { continue; }
+      if (t.cold >= 3) { c.push([id, 9, 'coldStreak', { n: n, k: t.cold }]); }
+      if (t.hot >= 3) { c.push([id, 8, 'hotStreak', { n: n, k: t.hot }]); }
+      if (t.up <= -3) { c.push([id, 7, 'dropped', { n: n, k: -t.up }]); }
+      if (t.up >= 3) { c.push([id, 6, 'climbed', { n: n, k: t.up }]); }
+      if (rk[i].pts < 0) { c.push([id, 6, 'belowZero', { n: n, k: Math.abs(rk[i].pts) }]); }
+      if (t.gain <= 0 && nz > rk.length / 2) { c.push([id, 4, 'gotNothing', { n: n }]); }
+      if (t.gain <= 0) { c.push([id, 2, 'gotNothing', { n: n }]); }
+      if (t.gain > 0 && i > 0) { c.push([id, 1, 'faintPraise', { n: n }]); }
+    }
+    for (i = 0; i < c.length; i++) { c[i][1] += rnd() * 3 - (c[i][0] === S.lastRoast ? 5 : 0); }
+    c.sort(function (a, b) { return b[1] - a[1]; });
+    var want = 1;   // short and quick: the top, one story, and last place
+    for (i = 0; i < c.length && want; i++) { if (used[c[i][0]] || used[c[i][2]]) { continue; } used[c[i][0]] = used[c[i][2]] = 1; out.push(line(c[i][2], c[i][3])); S.lastRoast = c[i][0]; want--; }
+    if (rk.length > 1 && rk[0].pts !== rk[rk.length - 1].pts) {
+      var z = rk[rk.length - 1], zt = tr[z.p] || {};
+      var lr = zt.low >= 3 ? line('stuckLast', { n: z.n, k: zt.low }) : line('roastLast', { n: z.n });
+      out.push('\u0002In last place, ' + z.n + '.\u0003 ' + lr);
+    }
+    return out.join(' ');
+  }
+  /* The leaderboard between questions. Next (or the clock) carries on with the game. */
+  function standings(now, after) {
+    track(); S.sb.after = after; S.turn = null;
+    var text = commentary();
+    setPhase('standings', now, Math.max(8000, 3500 + text.length * 68));
+    say(text);
+  }
+  function moreToCome(ph) {
+    var x = { vote_reveal: S.q, ml_reveal: S.ml, num_reveal: S.nm, scr_reveal: S.ws, board_reveal: S.bq, zoom_reveal: S.z, phrase_reveal: S.ph, feud_reveal: S.f, cr_reveal: S.cr, fam_rv: S.fq }[ph];
+    return !!x && x.n < x.of;
   }
   /* Part way through a screen, the host calls out whoever everyone is waiting on. Once per screen. */
-  var WAITING = { vote_q: 1, ml_q: 1, num_q: 1, cr_q: 1, board_q: 1, fam_in: 1, fam_q: 1 }, TURNS = { board_pick: 'pick a category', phrase_turn: 'pick a letter', feud_pick: 'pick an answer', zoom_ans: 'vote' };
+  var WAITING = { vote_q: 1, ml_q: 1, num_q: 1, cr_q: 1, board_q: 1, feud_vote: 1, fam_in: 1, fam_q: 1 }, TURNS = { board_pick: 'pick a category', phrase_turn: 'pick a letter', zoom_ans: 'vote' };
   function nagTick(now) {
     if (S.nag || !S.deadline || !S.t0) { return false; }
     var ph = S.phase, part = (now - S.t0) / (S.deadline - S.t0);
@@ -159,8 +213,7 @@ RC.createEngine = function (C, opts) {
     if (!e) { return false; }
     var p = pl(e.p);
     S.turn = e.p; p.bz++; S.up[e.p] = (S.up[e.p] || 0) + 1; P.tries[p.t] = (P.tries[p.t] || 0) + 1;
-    if (S.phase.indexOf('zoom') === 0) { S.opts = optsLeft(); setPhase('zoom_ans', now, VOTE_MS); }
-    else { S.f.mode = 'face'; setPhase('feud_pick', now, 14000); }
+    S.opts = optsLeft(); setPhase('zoom_ans', now, VOTE_MS);
     return true;
   }
   function penalize(pid, n) { var p = pl(pid); if (!p) { return; } p.pts -= n; if (!S.solo && S.teams[p.t]) { S.teams[p.t].score -= n; } }
@@ -168,7 +221,7 @@ RC.createEngine = function (C, opts) {
   function init(room, now) {
     kc = 0;
     S = {
-      v: 6, room: room, boot: Math.floor(rnd() * 1e9), phase: 'lobby', k: 'lobby:0', paused: false, pleft: 0,
+      v: 7, room: room, boot: Math.floor(rnd() * 1e9), phase: 'lobby', k: 'lobby:0', paused: false, pleft: 0,
       teams: [{ name: TEAM_NAMES[0], score: 0 }, { name: TEAM_NAMES[1], score: 0 }],
       players: {}, order: [], boss: null, round: 0, rot: [], epoch: 1, out: {}, early: {}, locked: {},
       say: { id: 0, text: '' }, fx: { id: 0, name: '' }, gain: null,
@@ -187,6 +240,7 @@ RC.createEngine = function (C, opts) {
     if (S.queue.length) { say('Coming up next: ' + CAT[S.queue[0]].title + '. ' + (S.boss && pl(S.boss) ? nm(S.boss) : 'Host') + ', start it when you are ready.'); }
     else { say((S.boss && pl(S.boss) ? nm(S.boss) : 'Host') + (S.round ? ', pick the next game.' : ', pick the first game.')); }
   }
+  function headcount(now) { var n = 0; for (var i = 0; i < S.order.length; i++) { if (present(S.order[i], now)) { n++; } } return n; }
   function startGame(key, now) {
     var info = CAT[key];
     if (!info) { return; }
@@ -201,7 +255,7 @@ RC.createEngine = function (C, opts) {
     for (var st = 0; st < NT(); st++) { P.snap.teams.push(S.teams[st].score); }
     for (var sp = 0; sp < S.order.length; sp++) { if (pl(S.order[sp])) { P.snap.pts[S.order[sp]] = pl(S.order[sp]).pts; P.snap.bz[S.order[sp]] = pl(S.order[sp]).bz; } }
     // rules, then one worked example; the clock leaves time for the host to read all of it out loud
-    var talk = (first ? line('welcome') + ' ' : '') + info.title + '. ' + info.how.join(' ') + (info.ex ? ' ' + line('example') + ' ' + info.ex.q + (info.ex.t ? ' ' + info.ex.t : '') : '');
+    var talk = (first ? line('welcome') + ' ' : '') + info.title + '. ' + line('headcount', { k: headcount(now) }) + ' ' + info.how.join(' ') + (info.ex ? ' ' + line('example') + ' ' + info.ex.q + (info.ex.t ? ' ' + info.ex.t : '') : '');
     S.intro.ms = Math.min(55000, 5000 + talk.length * 68);
     setPhase('intro', now, S.intro.ms);
     say(talk);
@@ -210,15 +264,15 @@ RC.createEngine = function (C, opts) {
   function beginRound(now) {
     var key = S.cur;
     P.opener = line('begin');
-    if (key === 'vote') { P.vq = draw('votes', C.votes, cnt(8, 5)); P.vkind = 'mix'; S.vi = -1; nextVote(now); }
-    else if (key === 'tf') { P.vq = draw('tf', C.tf, cnt(10, 6)); P.vkind = 'tf'; S.vi = -1; nextVote(now); }
-    else if (key === 'decade') { P.vq = draw('decades', C.decades, cnt(8, 5)); P.vkind = 'decade'; S.vi = -1; nextVote(now); }
-    else if (key === 'likely') { P.mq = draw('likely', C.likely, cnt(6, 4)); S.mi = -1; nextLikely(now); }
-    else if (key === 'num') { P.nq = draw('numbers', C.numbers, cnt(6, 4)); S.ni = -1; nextNum(now); }
-    else if (key === 'scramble') { P.wq = draw('words', C.words, cnt(6, 4)); S.wi = -1; nextWord(now); }
+    if (key === 'vote') { P.vq = draw('votes', C.votes, cnt(5, 3)); P.vkind = 'mix'; S.vi = -1; nextVote(now); }
+    else if (key === 'tf') { P.vq = draw('tf', C.tf, cnt(5, 3)); P.vkind = 'tf'; S.vi = -1; nextVote(now); }
+    else if (key === 'decade') { P.vq = draw('decades', C.decades, cnt(5, 3)); P.vkind = 'decade'; S.vi = -1; nextVote(now); }
+    else if (key === 'likely') { P.mq = draw('likely', C.likely, cnt(5, 3)); S.mi = -1; nextLikely(now); }
+    else if (key === 'num') { P.nq = draw('numbers', C.numbers, cnt(5, 3)); S.ni = -1; nextNum(now); }
+    else if (key === 'scramble') { P.wq = draw('words', C.words, cnt(5, 3)); S.wi = -1; nextWord(now); }
     else if (key === 'board') { setupBoard(now); boardPick(now); }
     else if (key === 'zoom') { P.zs = draw('zoom', C.zoom, cnt(5, 3)); P.zflip = Math.floor(rnd() * 2); S.zi = -1; nextZoom(now); }
-    else if (key === 'phrase') { P.ps = draw('phrases', C.phrases, cnt(4, 2)); S.pi = -1; S.pteam = trailing(); nextPhrase(now); }
+    else if (key === 'phrase') { P.ps = draw('phrases', C.phrases, cnt(5, 3)); S.pi = -1; S.pteam = trailing(); nextPhrase(now); }
     else if (key === 'feud') { setupFeud(); S.fi = -1; nextFeud(now); }
     else if (key === 'crillion') { P.cq = draw('crillion', C.crillion, cnt(5, 3)); S.ci = -1; nextCr(now); }
     else if (key === 'fam') { famStart(now); }
@@ -227,11 +281,9 @@ RC.createEngine = function (C, opts) {
   function roundEnd(now) {
     S.turn = null;
     S.re = { n: S.round, title: S.rt };
-    setPhase('round_end', now, 10000);
-    var rk = ranking(), ld = leader();
-    var tail = rk.length > 2 && rk[rk.length - 1].pts < rk[rk.length - 2].pts ? ' ' + line('roastLast', { n: rk[rk.length - 1].n }) : '';
-    if (S.solo) { say((rk.length ? (rk.length > 1 && rk[0].pts === rk[1].pts ? line('tied') : line('leadSolo', { n: rk[0].n, p: rk[0].pts })) : 'No points yet.') + tail); }
-    else { say((ld < 0 ? line('tied') : line('lead', { t: S.teams[ld].name, p: S.teams[ld].score })) + tail); }
+    track(); S.re.more = cnt(5, 3);
+    setPhase('round_end', now, 0);      // waits for the owner: more rounds, yes or no
+    say(commentary() + ' ' + line('askMore', { n: S.boss && pl(S.boss) ? nm(S.boss) : 'Host', k: S.re.more, t: S.rt }));
     fx('fanfare');
   }
   function finale(now) {
@@ -285,7 +337,7 @@ RC.createEngine = function (C, opts) {
     addGains(gains);
     S.rv = { a: P.cur.a, counts: counts, gains: gains, nok: nok, fast: fast ? pl(fast).n : '', fact: P.cur.f };
     setPhase('vote_reveal', now, 9000);
-    say('The answer is ' + P.cur.o[P.cur.a] + '. ' + (P.cur.f || '') + (nok ? (nok > 2 && nok === S.nv ? ' ' + line('praiseAll') : ' ' + nok + ' of you got it.') + (fast ? ' ' + line('praiseFast', { n: nm(fast) }) : '') : ' ' + line('teaseNobody')) + (nok ? roast('roastPick', missed, 0.6) : '') + standingLine());
+    say('The answer is ' + P.cur.o[P.cur.a] + '. ' + (P.cur.f || '') + (nok ? (nok > 2 && nok === S.nv ? ' ' + line('praiseAll') : ' ' + nok + ' of you got it.') + (fast ? ' ' + line('praiseFast', { n: nm(fast) }) : '') : ' ' + line('teaseNobody')) + (nok ? roast('roastPick', missed, 1) : '') + standingLine());
     fx(nok > 0 ? 'right' : 'wrong');
   }
 
@@ -341,7 +393,7 @@ RC.createEngine = function (C, opts) {
     if (best) { award(pl(best.p).t, pts, best.p); }
     S.rv = { a: fmt(it.a, it.y), list: show, who: best ? nm(best.p) : '', team: best ? pl(best.p).t : -1, pts: pts, exact: !!best && best.d === 0 };
     setPhase('num_reveal', now, 9000);
-    var far = list.length > 2 ? list[list.length - 1] : null, farT = far && far.d > Math.max(3, Math.abs(it.a) * 0.6) ? roast('roastFar', [{ p: far.p, a: fmt(far.v, it.y) }], 0.8) : '';
+    var far = list.length > 2 ? list[list.length - 1] : null, farT = far && far.d > Math.max(3, Math.abs(it.a) * 0.6) ? roast('roastFar', [{ p: far.p, a: fmt(far.v, it.y) }], 1) : '';
     say('The answer is ' + S.rv.a + '. ' + (best ? (S.rv.exact ? 'Exactly right, ' : 'Closest: ') + S.rv.who + '.' : '') + farT + standingLine());
     fx(best ? 'right' : 'wrong');
   }
@@ -467,7 +519,7 @@ RC.createEngine = function (C, opts) {
     S.rv = { gains: gains, who: who, text: winners.length === 1 || allSame ? wtext : '', pts: top, allSame: allSame, crown: crown };
     setPhase('cr_reveal', now, 14000);
     var dull = []; for (i = 0; i < rows.length; i++) { if (rows[i].st === 'ok' && rows[i].base <= 30 && !rows[i].crown) { dull.push({ p: rows[i].p, a: rows[i].name }); } }
-    var dig = nOk > 1 && !allSame ? roast('roastCommon', dull, 0.8) : '';
+    var dig = nOk > 1 && !allSame ? roast('roastCommon', dull, 1) : '';
     if (!top) { say(line('teaseNobody')); }
     else if (allSame) { say('Everybody said ' + wtext + '. The points are split ' + nOk + ' ways.'); }
     else if (winners.length === 1) { say('The most obscure answer: ' + wtext + ', from ' + who + '. ' + top + ' points.' + dig); }
@@ -484,11 +536,11 @@ RC.createEngine = function (C, opts) {
       for (var l = 0; l < cat.levels.length; l++) { row.push(draw('b' + cats[i] + '_' + l, cat.levels[l], 1)[0]); }
       P.board.push(row); S.board.cats.push(cat.name); S.board.used.push([0, 0, 0, 0]);
     }
-    S.ctrl = activeTeam(trailing(), now); S.ctrlP = null; S.pickN = 0;
+    S.ctrl = activeTeam(trailing(), now); S.ctrlP = null; S.pickN = 0; P.tn = 0;
   }
   function tilesLeft() { var n = 0; for (var c = 0; c < S.board.used.length; c++) { for (var l = 0; l < 4; l++) { if (!S.board.used[c][l]) { n++; } } } return n; }
   function boardPick(now) {
-    if (!tilesLeft()) { return roundEnd(now); }
+    if (!tilesLeft() || P.tn >= cnt(5, 3)) { return roundEnd(now); }
     var why;
     if (S.ctrlP && present(S.ctrlP, now)) { S.turn = S.ctrlP; why = 'fast'; }       // fastest right answer on the last one picks next
     else { S.ctrl = activeTeam(S.ctrl, now); S.turn = nextPlayerAny(S.ctrl, now); why = S.pickN ? 'next' : 'first'; }
@@ -499,7 +551,7 @@ RC.createEngine = function (C, opts) {
       (why === 'first' ? nm(S.turn) + ', you start. Pick a category on your phone.' : 'Nobody got that one. ' + nm(S.turn) + ', it is your turn. Pick a category on your phone.'));
   }
   function openTile(c, l, now) {
-    S.board.used[c][l] = 1;
+    S.board.used[c][l] = 1; P.tn = (P.tn || 0) + 1; S.bq = { n: P.tn, of: Math.min(cnt(5, 3), P.tn + tilesLeft()) };
     P.cur = mc(P.board[c][l]);
     S.q = { cat: S.board.cats[c], val: (l + 1) * 100, text: P.cur.q, o: P.cur.o };
     P.bans = {}; S.nv = 0; S.rv = null; S.turn = null;
@@ -532,7 +584,7 @@ RC.createEngine = function (C, opts) {
     S.rv = { text: P.cur.o[P.cur.a], a: P.cur.a, counts: counts, gains: gains, nok: nok, fast: fast ? nm(fast) : '', who: fast ? nm(fast) : '', team: fast ? pl(fast).t : -1, val: val, bonus: bonus };
     S.turn = null;
     setPhase('board_reveal', now, 8000);
-    say('The answer is ' + S.rv.text + '. ' + (nok ? nok + (nok === 1 ? ' player' : ' players') + ' got it. ' + line('praiseFast', { n: nm(fast) }) + roast('roastPick', missed, 0.6) : line('teaseNobody')) + standingLine());
+    say('The answer is ' + S.rv.text + '. ' + (nok ? nok + (nok === 1 ? ' player' : ' players') + ' got it. ' + line('praiseFast', { n: nm(fast) }) + roast('roastPick', missed, 1) : line('teaseNobody')) + standingLine());
     fx(nok ? 'right' : 'wrong');
   }
 
@@ -652,8 +704,8 @@ RC.createEngine = function (C, opts) {
 
   /* ---------- round 5: survey says ---------- */
   function setupFeud() {
-    var pick = draw('surveys', C.surveys, cnt(3, 2));
-    P.fq = []; S.rot = [];   // each team starts with whoever joined it first
+    var pick = draw('surveys', C.surveys, cnt(5, 3));
+    P.fq = [];
     for (var s = 0; s < pick.length; s++) {
       var ord = shuffle(range(pick[s].a.length)), o = [], votes = [], top = [], i;
       for (i = 0; i < ord.length; i++) { o.push(pick[s].a[ord[i]][0]); votes.push(pick[s].a[ord[i]][1]); }
@@ -663,72 +715,49 @@ RC.createEngine = function (C, opts) {
       P.fq.push({ q: pick[s].q, o: o, votes: votes, top: top });
     }
   }
+  /* Everybody plays the whole survey at once: each person picks their top 5, most popular first.
+     A pick that is on the board scores 20, or 50 when it is in exactly the right place; the best ballot in the room gets 50 more. */
   function nextFeud(now) {
     S.fi++;
     if (S.fi >= P.fq.length) { return roundEnd(now); }
     var sv = P.fq[S.fi];
-    S.f = { n: S.fi + 1, of: P.fq.length, q: sv.q, o: sv.o, mult: S.fi === P.fq.length - 1 ? 2 : 1, tried: [], slots: [null, null, null, null, null], strikes: 0, pot: 0, play: -1, mode: 'face', x: 0 };
-    S.rv = null; S.turn = null;
-    var r = readMs(sv.q);
-    S.openAt = now + r + 1500 + Math.floor(rnd() * 2500);
-    S.early = {}; lineReset(); P.faceN = 0;
-    setPhase('feud_face', now, r + 4000 + 12000);
-    say('We asked 1,000 people: ' + sv.q + ' Wait for green, then buzz.');
+    S.f = { n: S.fi + 1, of: P.fq.length, q: sv.q, o: sv.o, mult: S.fi === P.fq.length - 1 ? 2 : 1, slots: [null, null, null, null, null], rows: [] };
+    P.fv = {}; S.nv = 0; S.rv = null; S.turn = null;
+    S.f.ms = readMs(sv.q) + 50000;
+    setPhase('feud_vote', now, S.f.ms);
+    say('We asked 1,000 people: ' + sv.q + ' Pick your top five on your phone, most popular first.' + (S.f.mult > 1 ? ' This one is worth double.' : ''));
   }
-  function slotPts(rank) { var sv = P.fq[S.fi]; return Math.round(sv.votes[sv.top[rank]] / 10) * 5 * S.f.mult; }
-  function revealSlot(rank, hit) {
-    var o = P.fq[S.fi].top[rank];
-    S.f.slots[rank] = { text: S.f.o[o], pts: slotPts(rank), votes: P.fq[S.fi].votes[o], hit: hit };
-  }
-  function slotsOpen() { var n = 0; for (var i = 0; i < 5; i++) { if (!S.f.slots[i]) { n++; } } return n; }
-  function feudPlayTurn(now) {
-    S.f.mode = 'play';
-    S.f.play = activeTeam(S.f.play < 0 ? 0 : S.f.play, now);
-    S.turn = nextPlayerAny(S.f.play, now);
-    var tl = S.solo ? [] : teamList(S.f.play, now);     // who is up after this player, so the TV can say it
-    S.f.nx = tl.length > 1 ? nm(tl[((S.rot[S.f.play] || 0) + 1) % tl.length]) : '';
-    setPhase('feud_pick', now, 18000);
-  }
-  function feudReveal(team, now) {
-    for (var r = 0; r < 5; r++) { if (!S.f.slots[r]) { revealSlot(r, false); } }
-    if (S.solo) { team = -1; }
-    S.rv = { team: team, pot: S.f.pot, solo: !!S.solo };
-    S.turn = null;
-    setPhase('feud_reveal', now, 10000);
-    if (S.solo) { say(S.f.strikes >= 3 ? 'Three strikes. Here is the rest of the board.' : 'The board is cleared!'); }
-    else { say(slotsOpen() ? 'Three misses between you. Here is the rest of the board.' + standingLine() : 'The board is cleared! Well played.' + standingLine()); }
-    fx(team >= 0 || S.solo ? 'right' : 'wrong');
-  }
-  function feudPick(o, now) { // o = option index, or -1 on timeout
-    var f = S.f, team = S.turn && pl(S.turn) ? pl(S.turn).t : f.play;
-    var rank = o >= 0 ? P.fq[S.fi].top.indexOf(o) : -1;
-    if (o >= 0) { f.tried.push(o); }
-    var hit = rank >= 0 && !f.slots[rank];
-    if (hit) { revealSlot(rank, true); f.pot += slotPts(rank); if (S.solo) { if (S.turn && pl(S.turn)) { pl(S.turn).pts += slotPts(rank); } } else { award(team, slotPts(rank), S.turn); } fx('ding'); say(line('survey') + ' ' + f.slots[rank].text + '!'); }
-    else { f.x++; fx('strike'); say(line('strike') + (S.turn && pl(S.turn) && rnd() < 0.5 ? ' ' + line('teaseWrong', { n: nm(S.turn) }) : '')); }
-    if (f.mode === 'face' && !hit) { // wrong at the buzzer: the next person in line gets a go, with a fresh clock
-      if (S.turn) { S.locked[S.turn] = true; }
-      P.faceN = (P.faceN || 0) + 1;
-      if (P.faceN < 4 && nextUp(now)) { say(line('strike') + ' ' + line('voteNext', { n: nm(S.turn) })); return; }
+  function feudReveal(now) {
+    var sv = P.fq[S.fi], f = S.f, rows = [], i, j, best = 0, sum = zeros(), den = zeros(), pid, p, v;
+    for (i = 0; i < 5; i++) { f.slots[i] = { text: sv.o[sv.top[i]], votes: sv.votes[sv.top[i]] }; }
+    for (i = 0; i < S.order.length; i++) {
+      pid = S.order[i]; p = pl(pid); v = P.fv[pid]; if (!p) { continue; }
+      if (!v || !v.a.length) { if (present(pid, now)) { den[p.t]++; } continue; }
+      var row = { p: pid, a: v.a, m: [], on: 0, ex: 0, pts: 0 };
+      for (j = 0; j < v.a.length; j++) {
+        var rank = sv.top.indexOf(v.a[j]), mark = rank < 0 ? 0 : (rank === j ? 2 : 1);
+        row.m.push(mark); if (mark) { row.on++; } if (mark === 2) { row.ex++; }
+        row.pts += [0, 20, 50][mark] * f.mult;
+      }
+      best = Math.max(best, row.pts); den[p.t]++; rows.push(row);
     }
-    if (S.solo) { // no teams: every hit scores for the player who found it, three strikes ends the board
-      if (!hit && f.mode !== 'face') { f.strikes++; }
-      if (!slotsOpen() || f.strikes >= 3) { return feudReveal(-1, now); }
-      return feudPlayTurn(now);
+    var names = [], gains = zeros(), t;
+    for (i = 0; i < rows.length; i++) {
+      p = pl(rows[i].p);
+      if (best > 0 && rows[i].pts === best) { rows[i].crown = true; names.push(p.n); rows[i].pts += 50 * f.mult; }
+      p.pts += rows[i].pts; sum[p.t] += rows[i].pts;
     }
-    if (f.mode === 'face') {
-      f.play = hit ? team : nextTeam(team, now);
-      if (!slotsOpen()) { return feudReveal(f.play, now); }
-      return feudPlayTurn(now);
-    }
-    // team play: every right answer scores at once for the team that found it and that team keeps going,
-    // one teammate after another. A wrong answer is a strike and the turn passes to the next team.
-    if (hit) { if (!slotsOpen()) { return feudReveal(f.play, now); } return feudPlayTurn(now); }
-    f.strikes++;
-    if (f.strikes >= 3) { return feudReveal(-1, now); }
-    f.play = nextTeam(f.play, now);
-    say(line('strike') + ' Over to ' + S.teams[f.play].name + '.');
-    return feudPlayTurn(now);
+    for (t = 0; t < NT(); t++) { gains[t] = den[t] ? Math.round(sum[t] / den[t]) : 0; }   // a team scores its average, so a small team is not at a disadvantage
+    addGains(gains);
+    rows.sort(function (x, y) { return y.pts - x.pts || y.ex - x.ex; });
+    f.rows = rows;
+    S.rv = { who: names.join(' and '), n: names.length, gains: gains };
+    setPhase('feud_reveal', now, 20000);
+    var last = rows.length > 2 && rows[rows.length - 1].pts < rows[rows.length - 2].pts ? rows[rows.length - 1] : null, top = f.slots;
+    say('Survey says! Number five: ' + top[4].text + '. Four: ' + top[3].text + '. Three: ' + top[2].text + '. Two: ' + top[1].text + '. And the top answer: ' + top[0].text + '! ' +
+      (names.length === 1 ? names[0] + ' has the best ballot, with ' + rows[0].ex + ' in exactly the right place.' : (names.length > 1 ? (names.length > 3 ? names.length + ' of you tie' : names.join(' and ') + ' tie') + ' for the best ballot.' : line('teaseNobody'))) +
+      (last ? roast('roastSurvey', [{ p: last.p, a: sv.o[last.a[0]] }], 1) : '') + standingLine());
+    fx(names.length ? 'right' : 'wrong');
   }
 
   /* ---------- advance: called on deadline or when the showrunner taps Next ---------- */
@@ -833,19 +862,20 @@ RC.createEngine = function (C, opts) {
     var ids = [];
     for (var i = 0; i < S.order.length; i++) { if (P.fam[S.order[i]] && pl(S.order[i])) { ids.push(S.order[i]); } }
     if (!ids.length) { say('Nobody sent a fact, so we skip this one.'); return roundEnd(now); }
-    P.famOrder = shuffle(ids).slice(0, cnt(20, 6));
+    P.famOrder = shuffle(ids); P.famB = 0; P.famOf = Math.min(cnt(5, 3), ids.length);
     S.fmi = -1;
     famNext(now);
   }
   function famNext(now) {
     S.fmi++;
     while (S.fmi < P.famOrder.length && !pl(P.famOrder[S.fmi])) { S.fmi++; }
-    if (S.fmi >= P.famOrder.length) { return roundEnd(now); }
+    if (S.fmi >= P.famOrder.length || P.famB >= P.famOf) { return roundEnd(now); }
+    P.famB++;
     var pid = P.famOrder[S.fmi], f = P.fam[pid];
     var fakes = famFakes(f.text, f.kid);
     P.cur = mc({ q: '', o: [f.text].concat(fakes) });
     P.votes = {};
-    S.fq = { n: S.fmi + 1, of: P.famOrder.length, who: pid, name: nm(pid), t: pl(pid).t, o: P.cur.o };
+    S.fq = { n: P.famB, of: P.famOf, who: pid, name: nm(pid), t: pl(pid).t, o: P.cur.o };
     S.nv = 0; S.rv = null;
     setPhase('fam_q', now, 14000 + 30000);
     S.acted[pid] = true;                                               // nobody waits on the person the facts are about
@@ -873,6 +903,8 @@ RC.createEngine = function (C, opts) {
 
   function advance(now, timedOut) {
     var ph = S.phase;
+    if (ph === 'standings') { ph = S.sb.after; }                  // the leaderboard has been shown: on to the next question
+    else if (moreToCome(ph)) { return standings(now, ph); }       // every answer is followed by the leaderboard
     if (ph === 'lobby') { if (!timedOut) { goMenu(now); } }
     else if (ph === 'intro') { beginRound(now); }
     else if (ph === 'vote_q') { endVote(now); }
@@ -892,8 +924,7 @@ RC.createEngine = function (C, opts) {
     else if (ph === 'phrase_turn') { S.idle++; if (S.idle >= 6) { phraseReveal(null, 'bust', now); } else { S.pteam = nextTeam(S.pteam, now); phraseTurn(now); } }
     else if (ph === 'phrase_solve') { S.slock[side(S.solver)] = true; fx('wrong'); if (!phraseMiss(now)) { phraseTurn(now); } }
     else if (ph === 'phrase_reveal') { nextPhrase(now); }
-    else if (ph === 'feud_face') { S.f.play = activeTeam(trailing(), now); feudPlayTurn(now); }
-    else if (ph === 'feud_pick') { feudPick(-1, now); }
+    else if (ph === 'feud_vote') { feudReveal(now); }
     else if (ph === 'feud_reveal') { nextFeud(now); }
     else if (ph === 'cr_q') { crJudge(now); }
     else if (ph === 'cr_judge') { for (var ri = 0; ri < S.cr.rows.length; ri++) { if (S.cr.rows[ri].st === 'ask') { S.cr.rows[ri].st = 'no'; S.cr.rows[ri].why = 'Not accepted.'; } } crReveal(now); }
@@ -923,6 +954,13 @@ RC.createEngine = function (C, opts) {
         if (S.deadline) { S.deadline = now + S.pleft; }
         if (S.zt0) { S.zt0 += d; } if (S.openAt) { S.openAt += d; }
       }
+    }
+    else if (c === 'more') { // the owner said yes: the same game goes on, no rules this time
+      if (S.phase !== 'round_end' || !CAT[S.cur]) { return; }
+      if (S.cur === 'board' && S.board && tilesLeft() >= cnt(5, 3)) { P.tn = 0; boardPick(now); }
+      else if (S.cur === 'fam' && P.famOrder && S.fmi < P.famOrder.length) { P.famB = 0; P.famOf = Math.min(cnt(5, 3), P.famOrder.length - S.fmi); S.fmi--; famNext(now); }
+      else { beginRound(now); }
+      if (S.phase !== 'round_end') { S.say.text = line('moreYes') + ' ' + S.say.text; }
     }
     else if (c === 'skip') { if (S.phase !== 'lobby' && S.phase !== 'final' && S.phase !== 'round_end') { roundEnd(now); } }
     else if (c === 'adj') { var t = parseInt(a.team, 10); var d2 = Math.max(-500, Math.min(500, parseInt(a.d, 10) || 0)); if (t >= 0 && t < NT()) { S.teams[t].score += d2; } }
@@ -1110,7 +1148,7 @@ RC.createEngine = function (C, opts) {
       openTile(c, l, now);
     }
     else if (m.t === 'buzz') {
-      if (ph === 'zoom_q' || ph === 'feud_face') {
+      if (ph === 'zoom_q') {
         if (S.locked[pid] || (P.bzq && P.bzq.got[pid])) { return; }
         if (m.early || now < S.openAt - 600) {   // tapped before green: 50 points and the back of the line, so hammering the button never wins
           P.earlyAt = P.earlyAt || {};
@@ -1127,13 +1165,13 @@ RC.createEngine = function (C, opts) {
           if (ph === 'zoom_q') { S.zfrozen = zfrac(now); P.zleft = S.deadline - now; }
         }
         P.bzq.got[pid] = 1; P.bzq.list.push({ p: pid, dt: dt, at: now }); S.acted[pid] = true; if (P.bzq.list.length === 1) { fx('buzz'); }
-      } else if (ph === 'zoom_ans' || (ph === 'feud_pick' && S.f.mode === 'face')) {   // somebody is voting: get in line behind them
+      } else if (ph === 'zoom_ans') {   // somebody is voting: get in line behind them
         if (pid === S.turn || S.locked[pid] || inLine(pid)) { return; }
         P.line.push({ p: pid, dt: 60000 + (now - S.t0), at: now }); S.acted[pid] = true; sortLine();
       } else if (ph === 'phrase_turn') {
         if (S.slock[side(pid)]) { return; }
         S.solver = pid; p.bz++; fx('buzz');
-        setPhase('phrase_solve', now, 25000);
+        setPhase('phrase_solve', now, 30000);
         say(p.n + ' wants to solve!');
       }
     }
@@ -1171,16 +1209,20 @@ RC.createEngine = function (C, opts) {
     }
     else if (m.t === 'solve' && ph === 'phrase_solve') {
       if (pid !== S.solver) { return; }
-      if (phraseMatch(m.text)) { award(team2, 150 + 25 * hiddenCount(), pid); phraseReveal(pid, 'solve', now); }
+      // spoken answers also bring the phone's other guesses at what was said; any of them may match
+      var heard = [m.text].concat(m.alts && m.alts.slice ? m.alts.slice(0, 4) : []), hit3 = false; heard.forEach(function (x) { if (phraseMatch(clean(x, 80))) { hit3 = true; } });
+      if (hit3) { award(team2, 150 + 25 * hiddenCount(), pid); phraseReveal(pid, 'solve', now); }
       else {
         S.slock[side(pid)] = true; S.last = { bad: clean(m.text, 40), who: p.n }; fx('wrong'); say(line('teaseWrong', { n: p.n }));
         if (!phraseMiss(now)) { phraseTurn(now); }
       }
     }
-    else if (m.t === 'fpick' && ph === 'feud_pick') {
-      var o2 = parseInt(m.o, 10);
-      if (pid !== S.turn || !(o2 >= 0 && o2 < S.f.o.length) || S.f.tried.indexOf(o2) >= 0) { return; }
-      feudPick(o2, now);
+    else if (m.t === 'fv' && ph === 'feud_vote') { // a ballot: sent as a draft on every tap, so a slow voter still counts when the clock runs out
+      if (S.acted[pid] || !m.a || !m.a.length || m.a.length > 5) { return; }
+      var bal = [], seenO = {}, bi, bo; for (bi = 0; bi < m.a.length; bi++) { bo = parseInt(m.a[bi], 10); if (!(bo >= 0 && bo < S.f.o.length) || seenO[bo]) { return; } seenO[bo] = 1; bal.push(bo); }
+      if (P.fv[pid] && P.fv[pid].q > (m.q || 0)) { return; }
+      P.fv[pid] = { a: bal, q: m.q || 0 };
+      if (m.l && bal.length === 5) { S.acted[pid] = true; S.nv++; if (allActed(now)) { feudReveal(now); } }
     }
   }
 
@@ -1208,6 +1250,7 @@ RC.createEngine = function (C, opts) {
     state: function () { return S; },
     dump: function () { return JSON.stringify({ S: S, P: P, kc: kc, H: H }); },
     load: function (str) { try { var d = JSON.parse(str); if (d && d.S && d.P) { S = d.S; P = d.P; kc = d.kc || 0; H = d.H && d.H.key ? d.H : { key: newKey(), used: {} };
+      if (S.v === 6) { S.v = 7; if (/^feud_/.test(S.phase)) { S.cur = 'gone'; } }   // Survey Says changed its rules: keep the scores, go back to the game list
       S.queue = (S.queue || []).filter(function (k) { return !!CAT[k]; });
       if (S.cur && !CAT[S.cur]) { S.cur = ''; S.phase = 'menu'; S.deadline = null; S.k = 'menu' + (++kc); }   // saved in the middle of a game that has since been taken out
       return true; } } catch (e) { } return false; },
