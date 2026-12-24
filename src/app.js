@@ -90,9 +90,11 @@
     var out = [], vs, i;
     try { vs = window.speechSynthesis.getVoices(); for (i = 0; i < vs.length; i++) { if (voiceScore(vs[i]) >= 0) { out.push(vs[i]); } } } catch (e) { }
     out.sort(function (x, y) { return voiceScore(y) - voiceScore(x); });
+    if (RC.host.ready()) { out.unshift(GEORGE); }
     return out;
   }
-  function savedVoice(list) { var k = lsGet('gn_voice') || ''; for (var i = 0; i < list.length; i++) { if (k && (list[i].voiceURI === k || list[i].name === k)) { return i; } } return list.length ? 0 : -1; }
+  var GEORGE = { name: 'Ace the butler', voiceURI: 'butler', lang: 'en-GB', rec: 1 };   // the recorded voice: works on any TV
+  function savedVoice(list) { var k = lsGet('gn_voice2') || ''; for (var i = 0; i < list.length; i++) { if (k && (list[i].voiceURI === k || list[i].name === k)) { return i; } } return list.length ? 0 : -1; }
   /* Say it a sentence or two at a time: some voices stop dead after about 14 seconds of one long line, and short pieces sound livelier. */
   function shown(t) { return String(t).replace(/\u0002[^\u0003]*\u0003/g, '').replace(/\s+/g, ' ').replace(/^ | $/g, ''); }   // what the TV writes: everything but the roasts
   function aloud(t) { return String(t).replace(/[\u0002\u0003]/g, ''); }
@@ -113,6 +115,7 @@
   }
 
   /* ---------------- shared ---------------- */
+  if (qs.ace && C.aceId && RC.sha256(qs.ace) === C.aceId) { lsSet('gn_ace', qs.ace); }   // the owner's private link: remember where live Ace lives
   var VERSION = 7;         // must match the engine's state version
   var S = null;            // latest public state
   var clockOff = 0;        // my clock minus the TV's clock
@@ -120,6 +123,7 @@
   function tname(t) { return S.teams[t] ? S.teams[t].name : ''; }
   function gameTitle(key) { for (var i = 0; i < C.rounds.length; i++) { if (C.rounds[i].key === key) { return C.rounds[i].title; } } return key; }
   function gameNote(key) { for (var i = 0; i < C.rounds.length; i++) { if (C.rounds[i].key === key) { return C.rounds[i].note || ''; } } return ''; }
+  function allNames() { var a = []; if (S) { S.order.forEach(function (id) { if (S.players[id]) { a.push(S.players[id].n); } }); (S.teams || []).forEach(function (t) { a.push(t.name); }); } return a; }
   function rankList() { var out = []; S.order.forEach(function (id) { var p = S.players[id]; if (p) { out.push({ p: id, n: p.n, pts: p.pts, t: p.t }); } }); out.sort(function (a, b) { return b.pts - a.pts; }); return out; }
   function pname(pid) { return pid && S.players[pid] ? S.players[pid].n : 'Someone'; }
   function pteam(pid) { return pid && S.players[pid] ? S.players[pid].t : 0; }
@@ -293,8 +297,9 @@
     function publish() {
       dirty = false; lastPub = Date.now();
       S = E.state();
-      S.novox = unlocked && soundOn && (voiceState === 'fail' || !window.speechSynthesis) ? 1 : 0;   // tells the host's phone that this TV cannot talk
+      S.novox = unlocked && soundOn && voiceState !== 'ok' && (voiceState === 'fail' || (!window.speechSynthesis && !RC.host.ready())) ? 1 : 0;   // tells the host's phone that this TV cannot talk
       if (S.vstep && S.vstep.id !== lastVs) { if (lastVs !== 0 || Date.now() - S.vstep.at < 5000) { stepVoice(S.vstep.d); } lastVs = S.vstep.id; }
+      S.lv = live.pub();
       S.vname = voice ? voiceName(voice) : ''; S.vpos = voiceIdx + 1; S.vof = voiceList.length;
       S.now = Date.now(); lastSeq = Math.max(lastSeq + 1, S.now); S.seq = lastSeq;
       var json = JSON.stringify(S);
@@ -309,13 +314,14 @@
       if (!m || !m.i || seen[m.i]) { return; }
       seen[m.i] = 1; seenList.push(m.i); if (seenList.length > 800) { delete seen[seenList.shift()]; }
       lastIn = Date.now();
-      E.handle(m, Date.now()); dirty = true;
+      if (m.t === 'ctl' && m.c === 'live') { if (m.p === S.boss) { if (m.a && m.a.off) { live.turnOff(); } else if (m.a) { live.turnOn(m.a.u); } } return; }   // the owner's phone switches the live host on or off
+      E.handle(m, Date.now()); dirty = true; live.watch();
     });
     net.onUp = function () { dirty = true; };
     net.onCount = function () { cache.joinbox = null; render(); };
     setInterval(function () {
       var now = Date.now();
-      if (E.tick(now)) { dirty = true; }
+      if (E.tick(now)) { dirty = true; } live.watch();
       if (dirty || now - lastPub > 2000) { publish(); }
       // phones say hello every 4 seconds; long silence with players in the room means our own connections went stale
       if (S.order.length && now - lastIn > 15000 && now - lastKick > 15000) { lastKick = now; netKick(); }
@@ -350,11 +356,12 @@
     window.addEventListener('online', function () { lastKick = Date.now(); netKick(); });
 
     /* sound */
+    var live = RC.liveTV({ E: E, state: function () { return E.state(); }, ctx: function () { return unlocked && soundOn ? actx : null; }, names: allNames, changed: function () { dirty = true; } });
     var actx = null, voice = null, speakTimer = null, voiceState = 'wait';   // wait | ok | fail
     function soundLine() { // one plain line on the TV about whether this browser can make sound
       if (!unlocked) { return ''; }
       if (!soundOn) { return 'Sound is off (Menu)'; }
-      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { return 'No voice in this browser'; }
+      if (!RC.host.ready() && (!window.speechSynthesis || !window.SpeechSynthesisUtterance)) { return 'No voice in this browser'; }
       if (voiceState === 'fail') { return 'Voice is not working here'; }
       return voiceState === 'ok' ? 'Voice on' : 'Checking voice...';
     }
@@ -387,18 +394,30 @@
     }
     function stepVoice(d) { // the owner is flipping through voices, from the TV menu or from the phone
       if (!voiceList.length) { pickVoice(); } if (!voiceList.length) { return; }
-      voiceIdx = (voiceIdx + d + voiceList.length) % voiceList.length; voice = voiceList[voiceIdx]; lsSet('gn_voice', voice.voiceURI || voice.name);
+      voiceIdx = (voiceIdx + d + voiceList.length) % voiceList.length; voice = voiceList[voiceIdx]; lsSet('gn_voice2', voice.voiceURI || voice.name);
       speak(VOICE_DEMO);
     }
-    function speak(text) {
-      text = aloud(text);
+    function hush() { RC.host.stop(); if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; } try { if (window.speechSynthesis) { window.speechSynthesis.cancel(); } } catch (e) { } }
+    function speak(raw) {
+      var text = aloud(raw);
       var host = document.getElementById('host');
       if (host) { host.className = 'host talk'; }
       if (talkTimer) { clearTimeout(talkTimer); }
       talkTimer = setTimeout(function () { if (host) { host.className = 'host'; } }, Math.min(9000, 900 + text.length * 60));
       // with a live avatar the avatar says the line; otherwise the browser's own voice does
       if (unlocked && soundOn && RC.avatar && RC.avatar.speak(text)) { try { if (window.speechSynthesis) { window.speechSynthesis.cancel(); } } catch (e0) { } return; }
-      if (!unlocked || !soundOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { return; }
+      if (!unlocked || !soundOn) { return; }
+      if (!voice || voice.rec) { // the recorded butler
+        var heard = { begin: function () { voiceState = 'ok'; }, start: function (sec) {
+          if (talkTimer) { clearTimeout(talkTimer); } talkTimer = setTimeout(function () { if (host) { host.className = 'host'; } }, sec * 1000);
+          E.spoke(Date.now(), sec * 1000);
+        }, fail: function () { voiceState = 'fail'; browserVoice(text); } };
+        if (live.speak(raw, heard) || RC.host.speak(actx, raw, allNames(), heard)) { try { if (window.speechSynthesis) { window.speechSynthesis.cancel(); } } catch (e1) { } return; }
+      }
+      RC.host.stop(); browserVoice(text);
+    }
+    function browserVoice(text) { // only when the recordings cannot be reached, or the owner picks another voice
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { return; }
       try {
         var syn = window.speechSynthesis;
         if (syn.speaking || syn.pending) { syn.cancel(); }
@@ -407,7 +426,7 @@
         speakTimer = setTimeout(function () {
           try {
             if (syn.resume) { syn.resume(); }
-            sayWith(syn, text, voice, function () { voiceState = 'ok'; }, function (ev) { if (voiceState !== 'ok' && ev && ev.error !== 'interrupted' && ev.error !== 'canceled') { voiceState = 'fail'; } });
+            sayWith(syn, text, voice && voice.rec ? voiceList[1] : voice, function () { voiceState = 'ok'; }, function (ev) { if (voiceState !== 'ok' && ev && ev.error !== 'interrupted' && ev.error !== 'canceled') { voiceState = 'fail'; } });
             if (voiceState === 'wait') { setTimeout(function () { if (voiceState === 'wait') { voiceState = 'fail'; render(); } }, 4000); }
           } catch (e2) { voiceState = 'fail'; }
         }, 80);
@@ -690,7 +709,8 @@
       if (a === 's_unlock') {
         unlocked = true;
         try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) { actx = new AC(); if (actx.resume) { actx.resume(); } } } catch (e) { }
-        try { if (window.speechSynthesis) { pickVoice(); window.speechSynthesis.onvoiceschanged = pickVoice; } } catch (e) { }
+        try { if (window.speechSynthesis) { window.speechSynthesis.onvoiceschanged = pickVoice; } } catch (e) { }
+        pickVoice(); if (!RC.host.ready()) { RC.host.load(pickVoice); }
         var ov = document.getElementById('ov'); if (ov) { ov.className = 'overlay hide'; }
         sfx('fanfare');
         try { if (RC.avatar) { RC.avatar.start(); } } catch (e4) { }
@@ -714,7 +734,7 @@
         voiceState = voiceState === 'ok' ? 'ok' : 'wait'; sfx('win');
         setTimeout(function () { speak('This is a sound test. If you can hear me, the sound works.'); }, 1400);
       }
-      else if (a === 's_sound') { soundOn = !soundOn; if (!soundOn) { try { window.speechSynthesis.cancel(); } catch (e) { } } }
+      else if (a === 's_sound') { soundOn = !soundOn; if (!soundOn) { hush(); } }
       else if (a === 's_full') { try { var d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen).call(d); } catch (e) { } menuOpen = false; }
       dirty = true; render();
     }
@@ -782,6 +802,9 @@
     net.onCount = function () { render(); };
     setInterval(hello, 4000);
     setInterval(function () { retry(); render(); }, 900);
+    setInterval(function () { // once this phone holds a pass, a new night goes live by itself
+      if (S && S.lv && S.lv.st === 'off' && S.boss === pid && ui.joined && !ui.aceBusy && ui.aceTried !== S.lv.h && lsGet('gn_aceoff') !== S.lv.h && lsGet('gn_acedev') && aceHost()) { ui.aceTried = S.lv.h; aceOpen(''); }
+    }, 2000);
     // watchdog: the TV speaks every 2 seconds. If we hear nothing for 5, our connections are stale: dial again.
     var born = Date.now();
     function kick() { lastKick = Date.now(); netKick(); }
@@ -852,11 +875,42 @@
       });
       return h;
     }
-    function phoneVoice(d) { var L = voiceChoices(), i = savedVoice(L); if (!L.length) { return null; } if (d) { i = (i + d + L.length) % L.length; lsSet('gn_voice', L[i].voiceURI || L[i].name); } ui.pv = voiceName(L[i]) + ' (' + (i + 1) + ' of ' + L.length + ')'; return L[i]; }
+    /* Live Ace, from the owner's phone. The address arrives once in a private link; after the PIN this phone holds a pass, so it is one tap a night. */
+    function aceHost() { var h = lsGet('gn_ace') || ''; return h && RC.sha256(h) === C.aceId ? h : ''; }
+    function aceOpen(pin) {
+      var h = aceHost(); if (!h || !S || !S.lv || ui.aceBusy) { return; }
+      var d = { h: S.lv.h }; if (pin) { d.pin = pin; } else { d.dev = lsGet('gn_acedev') || ''; } ui.aceBusy = 1; ui.aceMsg = 'Waking Ace up. This takes about a minute the first time each night.'; render();
+      try {
+        var x = new XMLHttpRequest(); x.open('POST', 'https://' + h + '/open', true); x.timeout = 120000;
+        x.onload = function () {
+          ui.aceBusy = 0; var j = {}; try { j = JSON.parse(x.responseText); } catch (e) { }
+          if (x.status === 200) { if (j.dev) { lsSet('gn_acedev', j.dev); } ui.aceMsg = ''; ctl('live', { u: h }); }
+          else { if (x.status === 403 && !pin) { lsSet('gn_acedev', ''); } ui.aceMsg = x.status === 429 ? 'Too many tries. Wait 15 minutes.' : (j.e === 'digits' ? 'Use 6 to 12 numbers.' : (j.e === 'closed' ? 'The set-up time has passed. Ask Claude to reopen it.' : (x.status === 403 ? (pin ? 'That PIN is not right.' : 'Type your PIN again.') : 'Ace did not answer. Try again.'))); }
+          render();
+        };
+        x.onerror = x.ontimeout = function () { ui.aceBusy = 0; ui.aceMsg = 'Ace did not answer. Try again.'; render(); };
+        x.send(JSON.stringify(d));
+      } catch (e2) { ui.aceBusy = 0; }
+    }
+    function aceSheet() {
+      if (!aceHost() || !S.lv) { return ''; }
+      var st = S.lv.st, h = '<h3>Live Ace</h3>';
+      if (st === 'on') { return h + '<p class="small"><b>Live.</b> Ace sees what everyone does and makes it up as he goes.</p><button class="pbtn plain c" data-a="ace_off">Turn live Ace off</button>'; }
+      if (st === 'cap') { return h + '<p class="small">Today\'s spending limit is used up. Ace is back on his recorded jokes until tomorrow.</p>'; }
+      if (st === 'wake' || ui.aceBusy) { return h + '<p class="small">' + esc(ui.aceMsg || 'Ace is waking up. The recorded jokes play until he is ready.') + '</p>'; }
+      h += '<p class="small">' + esc(ui.aceMsg || (st === 'err' ? 'Ace could not start tonight. The recorded jokes still work.' : 'Ace watches the game and makes jokes about what really happens.')) + '</p>';
+      if (lsGet('gn_acedev')) { return h + '<button class="pbtn c" data-a="ace_on">Go live</button>'; }
+      return h + '<p class="small">Type your PIN. The first time, pick one: 6 to 12 numbers. Only you need it.</p><div class="pinr"><input id="acepin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" placeholder="PIN"></div><button class="pbtn c" data-a="ace_on">Go live</button>';
+    }
+    var pctx = null;   // this phone's own speaker, opened by a tap
+    function phoneSound() { try { var AC = window.AudioContext || window.webkitAudioContext; if (AC && !pctx) { pctx = new AC(); } if (pctx && pctx.resume) { pctx.resume(); } } catch (e) { } }
+    function phoneVoice(d) { var L = voiceChoices(), i = savedVoice(L); if (!L.length) { return null; } if (d) { i = (i + d + L.length) % L.length; lsSet('gn_voice2', L[i].voiceURI || L[i].name); } ui.pv = voiceName(L[i]) + ' (' + (i + 1) + ' of ' + L.length + ')'; return L[i]; }
     function phoneSpeak(text) {
       try {
-        var syn = window.speechSynthesis; if (!syn || !window.SpeechSynthesisUtterance) { return; }
-        var v = phoneVoice(0);
+        var syn = window.speechSynthesis, v = phoneVoice(0);
+        if ((!v || v.rec) && pctx && RC.host.speak(pctx, text, allNames())) { return; }
+        text = aloud(text); if (!syn || !window.SpeechSynthesisUtterance) { return; }
+        if (v && v.rec) { v = voiceChoices()[1]; }
         if (syn.speaking || syn.pending) { syn.cancel(); }
         setTimeout(function () { try { sayWith(syn, text, v); } catch (e) { } }, 80);
       } catch (e2) { }
@@ -1138,13 +1192,14 @@
         }
         if (ui.pvoice) { phoneVoice(0); }
         var vn = ui.pvoice ? ui.pv : (S.vof ? S.vname + ' (' + S.vpos + ' of ' + S.vof + ')' : '');
+        sheet += aceSheet();
         sheet += '<h3>Ace\'s voice</h3>' + (vn ? '<p class="small">Now: ' + esc(vn) + '. ' + (ui.pvoice ? 'Speaking from this phone.' : 'Speaking from the TV.') + ' The best ones come first.</p><div class="half"><button class="pbtn plain c" data-a="c_voice" data-v="-1">Previous voice</button><button class="pbtn plain c" data-a="c_voice" data-v="1">Next voice</button></div>' : '<p class="small">The TV browser has no voices. Turn on the next button and Ace speaks from here.</p>');
         sheet += '<button class="pbtn plain c' + (ui.pvoice ? ' sel' : '') + '" data-a="p_voice">Ace speaks from this phone: ' + (ui.pvoice ? 'on' : 'off') + '</button><p class="small">Turn this on if the TV has no voice (many TV browsers do not). Connect this phone to a speaker for the room.</p>';
         sheet += '<button class="pbtn plain c' + (S.short ? ' sel' : '') + '" data-a="c_short">Short games: ' + (S.short ? 'on' : 'off') + '</button>' + (between ? '' : '<p class="small">Short games take effect from the next game.</p>');
         sheet += '<button class="pbtn dark" data-a="c_menu">Close</button></div>';
       }
       var ae2 = document.activeElement;
-      if (ae2 && ae2.tagName === 'INPUT' && /^tn\d$/.test(ae2.id) && sheet) { /* typing a team name: do not redraw */ } else {
+      if (ae2 && ae2.tagName === 'INPUT' && /^(tn\d|acepin)$/.test(ae2.id) && sheet) { /* typing a team name: do not redraw */ } else {
       put('psheet', sheet); }
       var myVote = S && m && !S.paused && S.turn === pid && S.phase === 'zoom_ans' && !sentHere(), shell = document.querySelector('.ph');
       if (shell) { shell.className = 'ph' + (myVote ? ' myvote' : ''); }
@@ -1190,10 +1245,12 @@
       else if (a === 'c_adjp') { var apv = v.split(','); ctl('adjp', { p: apv[0], d: +apv[1] }); }
       else if (a === 'line') { if (!sentHere()) { doAct({ t: 'buzz' }, 'In line'); } }
       else if (a === 'c_voice') { if (ui.pvoice) { phoneVoice(+v); phoneSpeak(VOICE_DEMO); render(); } else { ctl('voice', { d: +v }); } }
+      else if (a === 'ace_on') { lsSet('gn_aceoff', ''); el = document.getElementById('acepin'); var apin = el ? el.value.replace(/\D/g, '') : ''; if (el && !apin) { el.focus(); return; } if (el) { el.blur(); } aceOpen(apin); }
+      else if (a === 'ace_off') { lsSet('gn_aceoff', S.lv.h); ctl('live', { off: 1 }); }
       else if (a === 'c_short') { ctl('short', { on: !S.short }); }
       else if (a === 'p_voice') {
         ui.pvoice = !ui.pvoice; ui.lastSay = S.say ? S.say.id : 0;
-        if (ui.pvoice) { phoneSpeak('Hello! Ace here. I shall be speaking from this phone. Do turn me up.'); } else { try { window.speechSynthesis.cancel(); } catch (e7) { } }
+        if (ui.pvoice) { phoneSound(); var hi = function () { if (ui.pvoice) { phoneSpeak('Hello! Ace here. I shall be speaking from this phone. Do turn me up.'); render(); } }; if (RC.host.ready()) { hi(); } else { RC.host.load(hi); } } else { RC.host.stop(); try { window.speechSynthesis.cancel(); } catch (e7) { } }
         render();
       }
       else if (a === 'c_solo') { ctl('solo', { on: v === '1' }); }

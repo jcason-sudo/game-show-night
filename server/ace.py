@@ -146,7 +146,7 @@ def tv_ok(s):
     s = str(s or ''); h = sha(s)
     if len(s) < 16: return False
     if h not in tvs:
-        try: r = row('tv', h[:40]); tvs[h] = float(r['exp']) if r else 0
+        try: r = row('tv2', h[:40]); tvs[h] = float(r['exp']) if r else 0
         except Exception: return False
     return tvs[h] > time.time()
 
@@ -193,7 +193,7 @@ class H(BaseHTTPRequestHandler):
             if not ok: fails.append(now)
         if not ok: return self.out(403, {'e': 'pin'})
         h = str(d.get('h', ''))
-        if re.fullmatch(r'[0-9a-f]{64}', h): tvs[h] = now + 14 * 3600; row('tv', h[:40], {'exp': tvs[h]})
+        if re.fullmatch(r'[0-9a-f]{64}', h): tvs[h] = now + 14 * 3600; row('tv2', h[:40], {'exp': tvs[h]})
         o = self.info(); 
         if not test: o['dev'] = dev()
         self.out(200, o)

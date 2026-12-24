@@ -3,7 +3,7 @@ import os, re, threading, numpy as np, sherpa_onnx, lameenc
 from scipy.signal import lfilter
 from num2words import num2words
 SR = 24000
-NAMES = {'mia': 'm \u02c8 i \u02d0 \u0259'}   # how the family says its names, in speech symbols: Mia is MEE-uh
+NAMES = {'mia': 'm \u02c8 i \u02d0 \u0259'}   # how to say a name, in speech symbols: Mia is MEE-uh
 def words(n): return num2words(int(n), lang='en_GB').replace(',', '')
 def say(t):  # numbers written the way a person says them
     t = t.replace('&', 'and').replace('US ', 'U S ')

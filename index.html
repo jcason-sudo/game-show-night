@@ -690,11 +690,13 @@ button.banner { border: 0; width: 100%; font-family: 'Barlow', sans-serif; font-
 
 .lastline { max-width: 84vw; margin: 1.6vh auto 0; font-size: 3.4vh; font-weight: 600; line-height: 1.25; } .lastline b { color: #F0643A; }
 #bubble.long { font-size: 2.7vh; line-height: 1.22; } #bubble.long2 { font-size: 2.15vh; line-height: 1.2; }
+
+.pinr input { display: block; width: 100%; box-sizing: border-box; border: 0; border-radius: 20px; box-shadow: inset 0 0 0 3px #0A2C39; padding: 14px 18px; margin: 0 0 12px; font-size: 26px; font-weight: 800; letter-spacing: 4px; color: #0A2C39; background: #FFFFFF; text-align: center; }
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script>window.GSN_BUILD = "c6bfe0a1b8";</script>
+<script>window.GSN_BUILD = "a736c733b7";</script>
 <script>
 /*******************************************************************************
  * Copyright (c) 2013, 2016 IBM Corp.
@@ -4010,6 +4012,8 @@ RC.content = {
   order: ['zoom', 'vote', 'likely', 'fam', 'board', 'feud', 'crillion', 'phrase', 'tf', 'num', 'decade', 'scramble'],
   /* Set this to a private judge address to let an AI model rule on Crillion answers that are not on the sheet. */
   judgeUrl: '',
+  /* Fingerprint of the live host's address. The address itself is kept out of this page; the owner's phone brings it. */
+  aceId: '7a548c094f595eac1f20c3bb86338d46f43f4df724ab7801cb2fa09da083be13',
   /* true = answers that are not on the sheet go to the host's phone to judge. James does not want to judge, so: false. */
   hostJudges: false,
 
@@ -4039,7 +4043,7 @@ RC.content = {
     roastCommon: ['{n} said {a}. Living on the edge.', '{a}, {n}? How terribly daring.', '{n} went with {a}. My toaster would have said that.'],
     roastLast: ['Somebody has to hold the door.', '{n}, you are last, but you are last with style.', '{n} is saving all the good answers for later. Much later.', 'Lots of room to improve down there, {n}.', '{n}, the view must be lovely, looking up at absolutely everyone.', 'If this were golf, {n}, you would be winning.', '{n} is not losing. {n} is simply giving the rest of you a head start.', 'Be nice to {n}. That is a lot of bad luck for one person. Let us call it luck.', '{n}, blink twice if your phone is upside down.', 'I would say it cannot get worse, {n}, but I have seen you play.', '{n} came here for the snacks, and honestly, good choice.', 'A round of applause for {n}, the foundation we are all standing on.'],
     stuckLast: ['{n} has been last {k} times running. That is not a slump, that is an address.', 'Still {n}! {k} in a row at the bottom. You could rent the place out.', '{n}, that is {k} times in last place. I am starting to respect the commitment.', 'Last again, {n}. {k} times now. At least you are consistent.'],
-    newLead: ['New leader! {n} has knocked {m} off the top. Rude, but fair.', 'Goodness, {n} takes the lead! {m}, how does that feel? Do not answer.', '{n} goes top! {m} was getting far too comfortable.', 'Out of the way, {m}! {n} is in front now.'],
+    newLead: ['We have a new number one! {n} has knocked {m} off the top. Rude, but fair.', 'Goodness, {n} takes the lead! {m}, how does that feel? Do not answer.', '{n} goes top! {m} was getting far too comfortable.', 'Out of the way, {m}! {n} is in front now.'],
     closeRace: ['{n} leads {m} by a measly {k}. I have seen bigger gaps in a toddler smile.', 'Only {k} points between {n} and {m}. Nobody breathe.', '{n} is just {k} ahead of {m}. That is not a lead, that is a rumour.', '{k} points! {m}, you can practically smell first place.'],
     coldStreak: ['{n} has now scored nothing {k} times in a row. It takes real talent to miss that often.', '{k} in a row with no points, {n}. Are you playing the same game as us?', '{n}, {k} questions, zero points. Even my toaster gets one right by accident.', 'That is {k} blanks running for {n}. Somebody check for a pulse.'],
     hotStreak: ['{n} has scored {k} times in a row. Somebody check under that phone.', '{k} in a row for {n}. Insufferable, but impressive.', '{n} is on fire! {k} straight. Fetch a bucket.', '{k} on the trot for {n}. Do you do birthday parties?'],
@@ -4054,7 +4058,7 @@ RC.content = {
     nagOne: ['Come along, {n}, we have not got all night. Lock it in!', '{n}, any day now would be lovely.', 'Still waiting on {n}. No pressure. Well, some pressure.', '{n}, the phone. It is the glowing thing in your hand.'],
     nagMany: ['{k} of you have not answered. Chop chop, the clock is running!', '{k} of you are still thinking. Do hurry up.', '{k} answers missing. I can see you all, you know.'],
     nagTurn: ['{n}, we are all waiting on you, darling. Look at your phone and {do}.', 'Wakey wakey, {n}! It is your turn. {do}, please.', '{n}, look down at your phone and {do}. The suspense is killing somebody.'],
-    lead: ['{t} lead with {p} points. Do not get comfortable.', '{t} are out in front with {p}. The rest of you, do keep up.', 'It is {t} on top with {p} points. For now.'],
+    lead: ['{t} are ahead with {p} points. Do not get comfortable.', '{t} are out in front with {p}. The rest of you, do keep up.', 'It is {t} on top with {p} points. For now.'],
     leadSolo: ['{n} is out in front with {p} points. Somebody trip them up. Kindly.', '{n} leads with {p}. Insufferable already.', 'Top of the table: {n}, with {p} points. For now.'],
     tied: ['It is tied at the top! How terribly exciting.', 'All square at the top. Anybody could win this. Even you.'],
     joined: ['Welcome, {n}! Lovely to have you.', 'Hello, {n}! Try to keep up.', '{n} is in! Now it is a party.', 'Ah, {n}. We have been expecting you.', '{n} has arrived. Hide the good biscuits.', 'It is {n}! The bookmakers are nervous.']
@@ -4362,6 +4366,335 @@ RC.avatar = (function () {
 })();
 if (typeof module !== 'undefined') { module.exports = RC; }
 
+/* The host's recorded voice. Every line is a set of short sound files made in advance, so it sounds the same on any TV:
+   nothing here depends on the browser having a voice of its own.
+   plan() turns a line of text into a list of clips. A whole sentence is one clip when there is one; a sentence with a
+   name or a score in it is put together from pieces. A name with no recording becomes "my dear friend". */
+var RC = RC || {};
+RC.host = (function () {
+  var FRIEND = 'my dear friend', idx = null, ver = '', actx = null, cache = {}, order = [], token = 0, playing = [], base = 'voice/';
+
+  function norm(s) { // what a clip is filed under: lower case words, no punctuation
+    return String(s).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/(\d),(?=\d{3})/g, '$1').replace(/[^a-z0-9'$%.\u00c0-\u024f]+/g, ' ').replace(/\.(?!\d)/g, ' ').replace(/(^|\s)'+|'+(?=\s|$)/g, '$1').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+  }
+  function hash(s) { // two small hashes side by side: 8 characters
+    var a = 2166136261, b = 5381, i, c, o = '', n;
+    for (i = 0; i < s.length; i++) { c = s.charCodeAt(i); a ^= c; a = (a + ((a << 1) + (a << 4) + (a << 7) + (a << 8) + (a << 24))) >>> 0; b = ((b << 5) + b + c) >>> 0; }
+    var A = '0123456789abcdefghijklmnopqrstuv';
+    n = a; for (i = 0; i < 5; i++) { o += A.charAt(n & 31); n = n >>> 5; }
+    n = b; for (i = 0; i < 3; i++) { o += A.charAt(n & 31); n = n >>> 5; }
+    return o;
+  }
+  function abbr(t) { return String(t).replace(/U\.S\.(?=\s+[a-z])/g, 'US').replace(/U\.S\./g, 'US.').replace(/\b(St|Mt|Dr|Mr|Mrs|Ms|Jr)\.(?=\s)/g, '$1'); }   // a full stop that does not end a sentence
+  function sentences(t) { return (abbr(t).match(/(?:[^.!?]|[.](?=\d|[A-Za-z]))+[.!?]*["')]*\s*/g) || []).filter(function (x) { return norm(x); }); }
+  function has(k) { return !!(idx && idx[hash(k)]); }
+  /* mid = more words follow; end = the sentence stops here, so the voice comes down */
+  function pick(k, end) { if (end && has(k + ' .')) { return hash(k + ' .'); } if (has(k)) { return hash(k); } return has(k + ' .') ? hash(k + ' .') : ''; }
+
+  function number(w, end) { // 1 to 30,999, from the biggest pieces there are
+    var n = parseInt(w, 10), out = [], h, r; if (String(n) !== w || n > 30999) { return null; }
+    if (pick(w, end)) { return [pick(w, end)]; }
+    if (n >= 1000) { h = Math.floor(n / 1000) * 1000; r = n % 1000; if (!pick(String(h))) { return null; } out.push(pick(String(h))); if (!r) { return out; } if (r >= 100) { var x = number(String(r), end); return x ? out.concat(x) : null; } n = r; }
+    else if (n >= 100) { h = Math.floor(n / 100) * 100; r = n % 100; if (!pick(String(h))) { return null; } out.push(pick(String(h))); if (!r) { return out; } n = r; }
+    return pick('and ' + n, end) ? out.concat(pick('and ' + n, end)) : null;
+  }
+  function nameClips(n, end) {
+    var k = pick(n, end), w, out = [], i; if (k) { return [k]; }
+    w = n.split(' '); for (i = 0; i < w.length; i++) { k = pick(w[i], end && i === w.length - 1) || (number(w[i], end) || [])[0]; if (!k) { return [pick(FRIEND, end)]; } out.push(k); }
+    return out;
+  }
+  function pieces(words, end) { // the fewest clips that cover these words, or null
+    var n = words.length, best = [[]], i, j, k, c;
+    for (i = 1; i <= n; i++) {
+      best[i] = null;
+      for (j = 0; j < i; j++) {
+        if (!best[j]) { continue; }
+        k = pick(words.slice(j, i).join(' '), end && i === n); c = k ? [k] : (j === i - 1 ? number(words[j], end && i === n) : null);
+        if (c && (!best[i] || best[j].length + c.length < best[i].length)) { best[i] = best[j].concat(c); }
+      }
+    }
+    return best[n];
+  }
+  function sentence(s, names) { // clips for one sentence: [{id, gap after in ms}], or null when it cannot be said
+    var k = norm(s), whole = pick(k, true), out = [], i, j, parts, tail;
+    if (whole) { return [{ id: whole, g: 0 }]; }
+    // mark the names first (longest first), then the punctuation, which is where a speaker breathes
+    var t = ' ' + String(s).replace(/(\d),(?=\d{3})/g, '$1') + ' ', got = [];
+    names.forEach(function (n, x) {
+      var e = String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      t = t.replace(new RegExp('(^|[^A-Za-z0-9\\u00c0-\\u024f\\u0001])' + e + '(?![A-Za-z0-9\\u00c0-\\u024f])', 'g'), function (m, a) { got.push(x); return a + '\u0001' + x + '\u0001'; });
+    });
+    parts = t.split(/(\u0001\d+\u0001|[,;:]\s|\s-\s)/);
+    for (i = 0; i < parts.length; i++) {
+      var p = parts[i], m = /^\u0001(\d+)\u0001$/.exec(p), c;
+      if (/^([,;:]\s|\s-\s)$/.test(p)) { if (out.length) { out[out.length - 1].g = 170; } continue; }
+      if (!m && !norm(p)) { continue; }
+      tail = true; for (j = i + 1; j < parts.length; j++) { if (/^\u0001/.test(parts[j]) || norm(parts[j])) { tail = false; } }
+      c = m ? nameClips(norm(names[+m[1]]), tail) : null;
+      if (!m) { // words up to the next name or comma; try to run past commas, because longer clips sound better
+        for (j = parts.length; j > i; j--) {
+          var run = parts.slice(i, j); if (run.some(function (r) { return /^\u0001/.test(r); })) { continue; }
+          var last = !parts.slice(j).some(function (r) { return /^\u0001/.test(r) || norm(r); }), rk = pick(norm(run.join('')), last);
+          if (rk) { c = [rk]; tail = last; i = j - 1; break; }
+        }
+        if (!c) { c = pieces(norm(p).split(' '), tail); }
+      }
+      if (!c || !c[0]) { return null; }
+      c.forEach(function (id) { out.push({ id: id, g: 15 }); });
+    }
+    return out.length ? out : null;
+  }
+  function plan(text, names) {
+    var out = [], miss = [], total = 0;
+    names = (names || []).filter(function (n) { return norm(n); }).sort(function (a, b) { return b.length - a.length; });
+    String(text).split(/(\u0002[^\u0003]*\u0003)/).forEach(function (part) {
+      var joke = part.charAt(0) === '\u0002', drop = false;
+      sentences(part.replace(/[\u0002\u0003]/g, '')).forEach(function (s, i) {
+        total++; if (drop) { return; }
+        var c = sentence(s, names);
+        if (!c) { miss.push(s); drop = joke; return; }                     // the joke lost its set-up, so leave out the punchline too
+        if (out.length) { out[out.length - 1].g = joke && i ? 520 : (joke ? 420 : 300); }   // a butler takes his time
+        out = out.concat(c);
+      });
+    });
+    return { clips: out, miss: miss, total: total };
+  }
+
+  /* ---------- playing ---------- */
+  function load(done) {
+    get(base + 'index.txt?t=' + (window.GSN_BUILD || ''), '', function (t) {
+      var i, m = /^(\w+)\n([0-9a-v]+)\s*$/.exec(t || ''); if (!m) { if (done) { done(false); } return; }
+      ver = m[1]; idx = {}; for (i = 0; i < m[2].length; i += 8) { idx[m[2].substr(i, 8)] = 1; }
+      if (done) { done(true); }
+    });
+  }
+  function get(url, type, cb) {
+    try {
+      var x = new XMLHttpRequest(); x.open('GET', url, true); if (type) { x.responseType = type; } x.timeout = 9000;
+      x.onload = function () { cb(x.status === 200 ? (type ? x.response : x.responseText) : null); }; x.onerror = x.ontimeout = function () { cb(null); }; x.send();
+    } catch (e) { cb(null); }
+  }
+  function clip(id, cb) {
+    var c = cache[id]; if (c) { if (c.wait) { c.wait.push(cb); } else { cb(c); } return; }
+    c = cache[id] = { wait: [cb] }; order.push(id);
+    if (order.length > 260) { var old = order.shift(); if (cache[old] && !cache[old].wait) { delete cache[old]; } }
+    function fin(b) { var w = c.wait; c.wait = null; c.b = b; if (b) { trim(c); } else { delete cache[id]; } w.forEach(function (f) { f(c); }); }
+    get(base + id.substr(0, 2) + '/' + id + '.mp3?v=' + ver, 'arraybuffer', function (d) {
+      if (!d) { fin(null); return; }
+      try { var r = actx.decodeAudioData(d, fin, function () { fin(null); }); if (r && r['catch']) { r['catch'](function () { }); } } catch (e) { fin(null); }
+    });
+  }
+  function trim(c) { // MP3 files carry a little silence at both ends; cut it so the pieces join up
+    var d = c.b.getChannelData(0), a = 0, z = d.length - 1, r = c.b.sampleRate;
+    while (a < z && Math.abs(d[a]) < 0.006) { a++; } while (z > a && Math.abs(d[z]) < 0.004) { z--; }
+    c.a = Math.max(0, a / r - 0.012); c.d = Math.min(c.b.duration - c.a, (z - a) / r + 0.03);
+  }
+  function stop() { token++; cur = null; playing.forEach(function (s) { try { s.stop(0); } catch (e) { } }); playing = []; }
+  /* One line being spoken: a list of clips, some still loading. More can be added to the end while it plays (the live jokes). */
+  var cur = null;
+  function begin(ctx, on, open) { stop(); actx = ctx; cur = { my: token, ctx: ctx, on: on || {}, list: [], got: [], next: 0, at: 0, open: !!open, began: false, fails: 0 }; if (ctx.state === 'suspended' && ctx.resume) { ctx.resume(); } return cur; }
+  function addClips(c, cs) { cs.forEach(function (x) { var i = c.list.length; c.list.push(x); if (x.c) { c.got[i] = x.c; } else { clip(x.id, function (b) { c.got[i] = b; go(c); }); } }); go(c); }
+  function go(c) { // line up everything that has arrived, in order
+    if (c !== cur || c.my !== token) { return; }
+    while (c.next < c.list.length && c.got[c.next]) {
+      var g = c.got[c.next], e = c.list[c.next];
+      if (g.b) {
+        var s = c.ctx.createBufferSource(); s.buffer = g.b; s.connect(c.ctx.destination);
+        c.at = Math.max(c.at, c.ctx.currentTime + 0.03); s.start(c.at, g.a, g.d); playing.push(s);
+        if (!c.began) { c.began = true; if (c.on.begin) { c.on.begin(); } }
+        c.at += g.d + e.g / 1000;
+      } else { c.fails++; }
+      c.next++;
+    }
+    if (c.next >= c.list.length && c.list.length) {
+      if (!c.open && c.fails === c.list.length) { if (c.on.fail) { c.on.fail(); } return; }
+      if (c.on.start && c.tell !== c.list.length) { c.tell = c.list.length; c.on.start(left()); }
+    }
+  }
+  function left() { return cur ? Math.max(0, cur.at - cur.ctx.currentTime) : 0; }        // seconds of speech still to come
+  function pending() { return !!cur && cur.next < cur.list.length; }
+  /* Says the line. on.start tells how many seconds are left to say. Returns false when there is nothing recorded for it. */
+  function speak(ctx, text, names, on) {
+    if (!idx || !ctx || !ctx.decodeAudioData) { return false; }
+    var cs = plan(text, names).clips; if (!cs.length) { return false; }
+    addClips(begin(ctx, on), cs); return true;
+  }
+  function start(ctx, on) { return begin(ctx, on, true); }                                 // an empty line, to be filled as it comes
+  function moreText(c, text, names) { if (c === cur) { if (c.list.length) { c.list[c.list.length - 1].g = 420; } addClips(c, plan(text, names).clips); } }
+  function moreClip(c, x, gap) { if (c === cur) { addClips(c, [{ c: x, g: gap }]); } }
+  function decode(ctx, data, cb) { // sound from the live service: base64 text or raw bytes
+    var i, bin, u; actx = ctx;
+    try {
+      if (typeof data === 'string') { bin = window.atob(data); u = new Uint8Array(bin.length); for (i = 0; i < bin.length; i++) { u[i] = bin.charCodeAt(i); } data = u.buffer; }
+      if (!data || data.byteLength < 200) { cb(null); return; }
+      var r = ctx.decodeAudioData(data, function (b) { var c = { b: b }; trim(c); cb(c); }, function () { cb(null); }); if (r && r['catch']) { r['catch'](function () { }); }
+    } catch (e) { cb(null); }
+  }
+  function learn(key, c) { if (!idx || !c) { return; } var h = hash(key); idx[h] = 1; cache[h] = c; }   // a name the live voice has just read for us
+  function knows(name) { name = norm(name); return pick(name, true) !== '' || nameClips(name, true)[0] !== pick(FRIEND, true); }
+  return { norm: norm, abbr: abbr, hash: hash, sentences: sentences, plan: plan, speak: speak, stop: stop, load: load, start: start, moreText: moreText, moreClip: moreClip, left: left, pending: pending, turn: function () { return token; }, decode: decode, learn: learn, knows: knows, ready: function () { return !!idx; },
+    _index: function (o) { idx = o; }, FRIEND: FRIEND };
+})();
+if (typeof module !== 'undefined') { module.exports = RC; }
+
+/* Live Ace. When the owner's phone switches it on, the TV sends a short report of what just happened to a private service,
+   which writes a joke about it and sends back sound in Ace's own voice. If it is slow or off, the recorded jokes are used.
+   The service's address is not in this page: it comes from the owner's phone and must match C.aceId. */
+RC.sha256 = function (str) {
+  var K = [], H = [], i, j, n = 2, c = 0, f = function (x) { return ((x - Math.floor(x)) * 4294967296) | 0; };
+  while (c < 64) { for (i = 2; i * i <= n; i++) { if (n % i === 0) { break; } } if (i * i > n) { if (c < 8) { H[c] = f(Math.pow(n, 0.5)); } K[c++] = f(Math.pow(n, 1 / 3)); } n++; }
+  str = unescape(encodeURIComponent(str)); var L = str.length, W = [], N = ((L + 8) >> 6) + 1; for (i = 0; i < N * 16; i++) { W[i] = 0; }
+  for (i = 0; i < L; i++) { W[i >> 2] |= str.charCodeAt(i) << (24 - (i % 4) * 8); } W[L >> 2] |= 0x80 << (24 - (L % 4) * 8); W[N * 16 - 1] = L * 8;
+  function r(x, k) { return (x >>> k) | (x << (32 - k)); }
+  for (i = 0; i < W.length; i += 16) {
+    var w = W.slice(i, i + 16), a = H.slice(0), t1, t2;
+    for (j = 0; j < 64; j++) {
+      if (j > 15) { var x = w[j - 15], y = w[j - 2]; w[j] = (w[j - 16] + (r(x, 7) ^ r(x, 18) ^ (x >>> 3)) + w[j - 7] + (r(y, 17) ^ r(y, 19) ^ (y >>> 10))) | 0; }
+      t1 = (a[7] + (r(a[4], 6) ^ r(a[4], 11) ^ r(a[4], 25)) + ((a[4] & a[5]) ^ (~a[4] & a[6])) + K[j] + w[j]) | 0;
+      t2 = ((r(a[0], 2) ^ r(a[0], 13) ^ r(a[0], 22)) + ((a[0] & a[1]) ^ (a[0] & a[2]) ^ (a[1] & a[2]))) | 0;
+      a = [(t1 + t2) | 0, a[0], a[1], a[2], (a[3] + t1) | 0, a[4], a[5], a[6]];
+    }
+    for (j = 0; j < 8; j++) { H[j] = (H[j] + a[j]) | 0; }
+  }
+  return H.map(function (h) { return ('00000000' + (h >>> 0).toString(16)).slice(-8); }).join('');
+};
+
+/* What just happened, in plain words, for the joke writer. */
+RC.sceneReport = function (S, P, t0) {
+  function nm(id) { return S.players[id] ? S.players[id].n : 'someone'; }
+  var out = [], ph = S.phase, wrong = [], n = 0, i, best = 0;
+  S.order.forEach(function (id) { if (S.players[id]) { n++; } });
+  function head(a, w) { out.push('Game: ' + S.rt + (a && a.n ? ', ' + w + ' ' + a.n + ' of ' + a.of : '') + '. ' + (S.solo ? 'Everyone plays for themselves. ' : 'Teams. ') + n + ' players.'); }
+  function sec(at) { return t0 && at > t0 ? ', took ' + Math.max(1, Math.round((at - t0) / 1000)) + ' s' : ''; }
+  function votes(v, opts, right, skip) {
+    out.push('What they did:');
+    S.order.forEach(function (id) {
+      if (!S.players[id] || id === skip) { return; } var x = v[id]; if (!x) { out.push('- ' + nm(id) + ': no answer'); return; }
+      out.push('- ' + nm(id) + ': ' + opts[x.a] + (x.a === right ? ', right' : ', WRONG') + sec(x.at)); if (x.a !== right) { wrong.push([nm(id), opts[x.a]]); }
+    });
+  }
+  if (ph === 'vote_reveal') { head(S.q, 'question'); out.push('Question: ' + (P.vkind === 'tf' ? 'True or false? ' : P.vkind === 'decade' ? 'Which decade? ' : '') + P.cur.q, 'Right answer: ' + P.cur.o[P.cur.a] + (P.cur.f ? ' (' + P.cur.f + ')' : '')); votes(P.votes, P.cur.o, P.cur.a); }
+  else if (ph === 'board_reveal') { head(S.bq, 'pick'); out.push('Category: ' + S.q.cat + ' for ' + S.q.val, 'Question: ' + P.cur.q, 'Right answer: ' + P.cur.o[P.cur.a]); votes(P.bans, P.cur.o, P.cur.a); }
+  else if (ph === 'fam_rv') { head(S.fq, 'person'); out.push('Everyone guessed which of four facts about ' + S.fq.name + ' is true. ' + S.fq.name + ' typed the true one.', 'True: ' + P.cur.o[P.cur.a], 'Made up by the game: ' + P.cur.o.filter(function (x, k) { return k !== P.cur.a; }).join(' / ')); votes(P.votes, P.cur.o, P.cur.a, S.fq.who); out.push('Be warm about the true fact: tease the ones who fell for a false one.'); wrong = []; }
+  else if (ph === 'num_reveal') { var it = P.nq[S.ni]; head(S.nm, 'question'); out.push('Question: ' + it.q, 'Right answer: ' + S.rv.a, 'Closest wins: ' + (S.rv.who || 'nobody'), 'What they guessed:'); S.order.forEach(function (id) { if (S.players[id]) { var g = P.ng[id]; out.push('- ' + nm(id) + ': ' + (g ? g.v + sec(g.at) : 'no answer')); if (g && Math.abs(g.v - it.a) > Math.abs(it.a) * 0.6) { wrong.push([nm(id), g.v]); } } }); }
+  else if (ph === 'cr_reveal') { head(S.cr, 'question'); out.push('The most obscure correct answer wins.', 'Question: ' + S.cr.text, 'What they typed:'); S.cr.rows.forEach(function (r) { out.push('- ' + r.n + ': ' + (r.name || r.text) + (r.st === 'ok' ? ', accepted, ' + (r.tier || '').toLowerCase() + ', ' + r.pts + ' points' + (r.crown ? ', the winner' : '') : ', NOT ACCEPTED' + (r.why ? ' (' + r.why + ')' : ''))); if (r.st !== 'ok') { wrong.push([r.n, r.text]); } }); }
+  else if (ph === 'feud_reveal') { head(S.f, 'survey'); out.push('We asked 1,000 people: ' + S.f.q, 'Real top five in order: ' + S.f.slots.map(function (x) { return x.text; }).join(', '), 'What each put in their top five, in order:'); S.f.rows.forEach(function (r) { out.push('- ' + nm(r.p) + ': ' + r.a.map(function (a) { return S.f.o[a]; }).join(', ') + '. ' + r.on + ' on the board, ' + r.ex + ' in the exact place, ' + r.pts + ' points'); if (r.m[0] === 0) { wrong.push([nm(r.p), S.f.o[r.a[0]] + ' at number one']); } }); }
+  else if (ph === 'ml_reveal') { head(S.ml, 'question'); out.push(S.ml.text, 'Votes:'); S.order.forEach(function (id) { if (S.players[id] && P.mv[id]) { out.push('- ' + nm(id) + ' voted for ' + (P.mv[id] === id ? 'THEMSELVES' : nm(P.mv[id]))); } }); out.push('The family chose: ' + (S.rv.win.join(' and ') || 'nobody') + '. Totals: ' + S.rv.top.map(function (x) { return x.n + ' ' + x.c; }).join(', ')); if (S.rv.win.length) { wrong.push([S.rv.win.join(' and '), S.ml.text.replace(/^Who is most likely to |\?$/g, ''), 'was voted most likely to']); } }
+  else if (ph === 'zoom_reveal') { head(S.z, 'picture'); out.push('A blurry photo of a famous place slowly came into view. It was: ' + S.rv.text, S.rv.who ? S.rv.who + ' got it for ' + S.rv.val + ' points' : 'Nobody got it', 'Wrong places guessed out loud: ' + (S.wrong.map(function (a) { return P.cur.o[a]; }).join(', ') || 'none')); (P.liveWrong || []).forEach(function (x) { out.push('- ' + x[0] + ' ' + x[1]); wrong.push([x[0], x[1], '']); }); }
+  else if (ph === 'phrase_reveal') { head(S.ph, 'puzzle'); out.push('A hangman phrase. It was: ' + S.rv.text.toLowerCase() + '. Hint: ' + S.ph.hint, S.rv.who ? S.rv.who + ' solved it' : 'Nobody solved it: five misses', 'Letters tried: ' + (S.used || 'none').split('').join(' ')); (P.liveWrong || []).forEach(function (x) { out.push('- ' + x[0] + ' tried to solve it and said: ' + x[1]); wrong.push(x); }); }
+  else if (ph === 'scr_reveal') { head(S.ws, 'word'); out.push('Scrambled word: ' + S.ws.mix + '. It was ' + P.word.toLowerCase() + '. Hint: ' + S.ws.hint, 'Solved by, in order: ' + (S.ws.done.join(', ') || 'nobody at all')); }
+  else if (ph === 'final') { out.push('The night is over. ' + n + ' players.', S.solo ? 'Winner: ' + S.fin.champ : 'Winning team: ' + (S.fin.winner < 0 ? 'a tie' : S.teams[S.fin.winner].name) + '. Best player: ' + S.fin.mvp, 'Give a closing toast that crowns the winner with a backhanded compliment and is kind to last place. One earlier moment from tonight, if you have one.'); }
+  else if (ph === 'intro') { out.push('The show is about to start. The players in the room: ' + S.order.filter(function (id) { return S.players[id]; }).map(nm).join(', ') + '.', 'First game: ' + S.rt + '.', 'Greet the room, and pick on one or two of them by name for turning up. You know nothing about them except their names, so do not invent anything about them, and make no jokes about the names themselves.'); }
+  // the table
+  if (ph !== 'intro') {
+    var rk = S.order.filter(function (id) { return S.players[id]; }).map(function (id) { return { id: id, n: nm(id), pts: S.players[id].pts }; }); rk.sort(function (a, b) { return b.pts - a.pts; });
+    var tr = P.tr || {}; out.push('Leaderboard now:');
+    rk.forEach(function (x, k) {
+      var o = tr[x.id], g = o ? x.pts - o.pts : 0, ex = [];
+      if (o) { ex.push((g >= 0 ? '+' : '') + g); if (o.rank !== k) { ex.push('was ' + (o.rank + 1) + ordi(o.rank + 1)); } if (g <= 0 && o.cold >= 1) { ex.push('nothing scored ' + (o.cold + 1) + ' times running'); } if (g > 0 && o.hot >= 2) { ex.push('scored ' + (o.hot + 1) + ' times running'); } if (k === rk.length - 1 && o.low >= 1) { ex.push('last ' + (o.low + 1) + ' times running'); } }
+      out.push((k + 1) + '. ' + x.n + (S.solo ? '' : ' (' + S.teams[S.players[x.id].t].name + ')') + ' ' + x.pts + (ex.length ? ' (' + ex.join(', ') + ')' : ''));
+    });
+    if (!S.solo) { out.push('Team scores: ' + S.teams.map(function (t) { return t.name + ' ' + t.score; }).join(', ')); }
+  }
+  function ordi(k) { return k % 10 === 1 && k !== 11 ? 'st' : k % 10 === 2 && k !== 12 ? 'nd' : k % 10 === 3 && k !== 13 ? 'rd' : 'th'; }
+  if (wrong.length) { var w = wrong[Math.floor(Math.random() * wrong.length)]; out.push('REMEMBER: in ' + S.rt + ', ' + w[0] + ' ' + (w[2] == null ? 'said ' : w[2] ? w[2] + ' ' : '') + w[1]); }
+  return out.join('\n').substring(0, 5800);
+};
+
+/* The TV's side. o: {E, state(), ctx(), names(), changed()} */
+RC.liveTV = function (o) {
+  var C = RC.content, H = RC.host, me = '', st = 'off', host = '', last = null, t0 = 0, k0 = '', learned = {}, seenWrong = 0, misses = 0, wakeT = 0, lastUse = 0, lastPing = 0;
+  (function () { var a = 'abcdefghijkmnpqrstuvwxyz23456789', i, r = []; try { r = window.crypto.getRandomValues(new Uint8Array(32)); } catch (e) { } for (i = 0; i < 32; i++) { me += a.charAt((r[i] == null ? Math.floor(Math.random() * 256) : r[i]) % 32); } })();
+  var mine = RC.sha256(me);
+  function set(x) { if (st !== x) { st = x; o.changed(); } }
+  function call(path, body, type, ms, cb) {
+    try {
+      var x = new XMLHttpRequest(); x.open(body ? 'POST' : 'GET', 'https://' + host + path, true); if (type) { x.responseType = type; } x.timeout = ms;
+      x.onload = function () { if (x.status === 402) { set('cap'); } else if (x.status === 503) { set('wake'); ping(); } cb(x.status === 200 ? (type ? x.response : x.responseText) : null); };
+      x.onerror = x.ontimeout = function () { cb(null); }; x.send(body ? JSON.stringify(body) : null);    // sent as plain text, so old browsers need no permission round trip
+    } catch (e) { cb(null); }
+  }
+  function ping() {
+    if (wakeT) { return; }
+    wakeT = setTimeout(function () { wakeT = 0; if (st !== 'wake') { return; } call('/health', null, '', 60000, function (t) { var j = null; try { j = JSON.parse(t); } catch (e) { } if (j && j.ready) { misses = 0; set('on'); lastUse = Date.now(); names(); } else if (j && j.boot === 'failed') { set('err'); } else { ping(); } }); }, 2500);
+  }
+  function names() { // names that were never recorded: ask for them once
+    var S = o.state(), ctx = o.ctx(), want = []; if (st !== 'on' || !ctx || !H.ready() || !S) { return; }
+    o.names().forEach(function (n) { if (!learned[n] && !H.knows(n) && want.length < 4) { learned[n] = 1; want.push(n); } }); if (!want.length) { return; }
+    var items = []; want.forEach(function (n) { items.push(n + ',', n + '.'); });
+    call('/say', { s: me, items: items }, '', 30000, function (t) {
+      var j; try { j = JSON.parse(t); } catch (e) { return; } if (!j) { return; }
+      want.forEach(function (n, i) { H.decode(ctx, j.a[2 * i], function (c) { H.learn(H.norm(n), c); }); H.decode(ctx, j.a[2 * i + 1], function (c) { H.learn(H.norm(n) + ' .', c); }); });
+    });
+  }
+  function fakes(id, f) {
+    var text = f.text, S = o.state(); lastUse = Date.now();
+    call('/fakes', { s: me, name: S.players[id] ? S.players[id].n : '', fact: text, kid: f.kid }, '', 20000, function (t) { var j; try { j = JSON.parse(t); } catch (e) { } if (j && j.f) { o.E.fakes(id, text, j.f); } });
+  }
+  function ask(kind) { // one report out, one or two jokes back; each arrives sentence by sentence
+    var S = o.state(), ctx = o.ctx(), job = { q: S.phase, round: S.round, now: null, table: null, dead: false, w: [] };
+    lastUse = Date.now();
+    function poke() { job.w.forEach(function (f) { f(); }); }
+    call('/joke', { s: me, kind: kind, r: RC.sceneReport(S, o.E._private(), t0) }, '', 16000, function (t) {
+      var j; try { j = JSON.parse(t); } catch (e) { } if (!j || !j.n || !j.n.now) { job.dead = true; if (st === 'on' && ++misses >= 4) { misses = 0; set('wake'); ping(); } poke(); return; }
+      misses = 0; job.now = []; job.nowN = j.n.now; job.tableN = j.n.table || 0; job.table = [];
+      function part(k, i) {
+        if (i >= j.n[k]) { return; }
+        call('/part?s=' + me + '&id=' + j.id + '&k=' + k + '&i=' + i, null, 'arraybuffer', 16000, function (d) { H.decode(ctx, d, function (c) { job[k][i] = c || { b: null }; poke(); part(k, i + 1); }); });
+      }
+      H.decode(ctx, j.first, function (c) { job.now[0] = c || { b: null }; poke(); part('now', 1); if (j.n.table) { part('table', 0); } });
+    });
+    return job;
+  }
+  /* put a joke on the end of the line being spoken; "late" runs once if it does not come in time */
+  function play(line, job, k, waitMs, late, done) {
+    var i = 0, over = false, timer = null, quiet = 0;
+    function more() {
+      if (over || !job[k]) { return; }
+      while (job[k][i]) { if (job[k][i].b) { H.moreClip(line, job[k][i], i + 1 < job[k + 'N'] ? 380 : 250); } i++; }
+      if (i && i >= job[k + 'N']) { fin(true); }
+    }
+    function fin(ok) { if (over) { return; } over = true; clearInterval(timer); if (!ok && !i) { late(); } if (done) { done(); } }
+    job.w.push(function () { if (job.dead) { fin(false); } else { more(); } }); more(); if (job.dead) { fin(false); }
+    if (!over) { timer = setInterval(function () { if (line.my !== H.turn()) { over = true; clearInterval(timer); return; } if (H.left() > 0.15 || H.pending()) { quiet = 0; return; } quiet += 200; if (quiet >= (i ? 5000 : waitMs)) { fin(false); } }, 200); }
+  }
+  return {
+    pub: function () { return { h: mine, st: st }; },
+    turnOn: function (u) { if (!/^[a-z0-9.-]{10,120}$/.test(String(u)) || RC.sha256(String(u)) !== C.aceId) { return; } host = String(u); if (st !== 'on') { set('wake'); wakeT = 0; ping(); } },
+    turnOff: function () { set('off'); },
+    watch: function () { // called on every state change: remembers when the question went up and who guessed what out loud
+      var S = o.state(), P = o.E._private(); if (!S || !P) { return; }
+      if (S.k !== k0) { k0 = S.k; if (/_q$|^feud_vote$/.test(S.phase)) { t0 = Date.now(); } if (/^(zoom_q|phrase_turn)$/.test(S.phase) && P.lwN !== (S.phase === 'zoom_q' ? 'z' + S.zi : 'p' + S.pi) + S.round) { P.lwN = (S.phase === 'zoom_q' ? 'z' + S.zi : 'p' + S.pi) + S.round; P.liveWrong = []; } }
+      if (S.toastN && S.toastN.id !== seenWrong) { seenWrong = S.toastN.id; var m = /^(.*?) (said .*|ran out of time): minus/.exec(S.toastN.text); if (m && P.liveWrong) { P.liveWrong.push([m[1], m[2]]); } }
+      if (S.phase !== 'zoom_q' && S.last && S.last.bad && S.last !== P.lastBad) { P.lastBad = S.last; if (P.liveWrong) { P.liveWrong.push([S.last.who, S.last.bad]); } }
+      if (S.phase === 'fam_in' && st === 'on') { // three false facts for every true one, written to fit it
+        for (var id in P.fam) { if (P.fam.hasOwnProperty(id) && !P.fam[id].asked) { P.fam[id].asked = 1; fakes(id, P.fam[id]); } }
+      }
+      if (st === 'on') { names(); if (Date.now() - lastUse < 1500000 && Date.now() - lastPing > 100000) { lastPing = Date.now(); call('/health', null, '', 20000, function (t) { if (t && !/"ready": true/.test(t)) { set('wake'); ping(); } }); } }   // keep it awake while people are playing, let it sleep when they stop
+    },
+    /* Takes over the line when there is something to joke about. Returns false to let the recordings do it. */
+    speak: function (raw, on) {
+      var S = o.state(), ctx = o.ctx(), ph = S.phase, line, facts, jokes; if (st !== 'on' || !ctx || !H.ready()) { return false; }
+      facts = raw.replace(/\u0002[^\u0003]*\u0003/g, ' '); jokes = (raw.match(/\u0002[^\u0003]*\u0003/g) || []).join(' ');
+      if (/_reveal$|^fam_rv$/.test(ph)) {
+        line = H.start(ctx, on); last = ask('round'); H.moreText(line, facts, o.names()); o.E.spoke(Date.now(), 7000);
+        play(line, last, 'now', 4000, function () { H.moreText(line, jokes, o.names()); }); return true;
+      }
+      if ((ph === 'standings' || ph === 'round_end') && last && last.round === S.round && !last.dead) {
+        var job = last; last = null; line = H.start(ctx, on); o.E.spoke(Date.now(), 6000);
+        play(line, job, 'table', 3500, function () { H.moreText(line, jokes, o.names()); }, function () { if (H.norm(facts)) { H.moreText(line, facts, o.names()); } }); return true;
+      }
+      if (ph === 'final' || (ph === 'intro' && S.round === 1)) {
+        line = H.start(ctx, on); var j2 = ask('one'), cut = ph === 'intro' ? facts.indexOf(S.intro.title + '. ') : -1;
+        H.moreText(line, cut > 0 ? facts.substring(0, cut) : facts, o.names());
+        play(line, j2, 'now', 4000, function () { }, function () { if (cut > 0) { H.moreText(line, facts.substring(cut), o.names()); } }); return true;
+      }
+      return false;
+    }
+  };
+};
+if (typeof module !== 'undefined') { module.exports = RC; }
+
 /* James's Game Show engine. Pure state machine: no DOM, no network.
    The TV screen runs one engine; phones only send small messages. */
 var RC = (typeof RC !== 'undefined') ? RC : {};
@@ -4409,6 +4742,12 @@ RC.createEngine = function (C, opts) {
   function say(text) {
     S.say = { id: S.say.id + 1, text: text };
     if (S.deadline && /_reveal$|^fam_rv$/.test(S.phase)) { S.deadline = Math.max(S.deadline, S.t0 + 3500 + text.length * 68); }   // do not cut the host off
+  }
+  /* The TV says how long the line it is speaking really takes, so the clock never cuts the host off. */
+  function spoke(now, ms) {
+    if (!S.deadline || S.paused || !/_reveal$|^fam_rv$|^standings$|^intro$/.test(S.phase)) { return; }
+    var need = now + Math.min(ms, 80000) + 1500; if (need <= S.deadline) { return; }
+    if (S.phase === 'intro') { S.intro.ms += need - S.deadline; } S.deadline = need;
   }
   function fx(name) { S.fx = { id: S.fx.id + 1, name: name }; }
   function setPhase(phase, now, dur) {
@@ -5226,7 +5565,7 @@ RC.createEngine = function (C, opts) {
     var ids = [];
     for (var i = 0; i < S.order.length; i++) { if (P.fam[S.order[i]] && pl(S.order[i])) { ids.push(S.order[i]); } }
     if (!ids.length) { say('Nobody sent a fact, so we skip this one.'); return roundEnd(now); }
-    P.famOrder = shuffle(ids); P.famB = 0; P.famOf = Math.min(cnt(5, 3), ids.length);
+    P.famOrder = shuffle(ids).sort(function (a, b) { return (P.fam[b].ai ? 1 : 0) - (P.fam[a].ai ? 1 : 0); }); P.famB = 0; P.famOf = Math.min(cnt(5, 3), ids.length);
     S.fmi = -1;
     famNext(now);
   }
@@ -5236,15 +5575,14 @@ RC.createEngine = function (C, opts) {
     if (S.fmi >= P.famOrder.length || P.famB >= P.famOf) { return roundEnd(now); }
     P.famB++;
     var pid = P.famOrder[S.fmi], f = P.fam[pid];
-    var fakes = famFakes(f.text, f.kid);
+    var fakes = f.ai || famFakes(f.text, f.kid);   // written by the live host when it is on, otherwise from the built-in list
     P.cur = mc({ q: '', o: [f.text].concat(fakes) });
     P.votes = {};
     S.fq = { n: P.famB, of: P.famOf, who: pid, name: nm(pid), t: pl(pid).t, o: P.cur.o };
     S.nv = 0; S.rv = null;
     setPhase('fam_q', now, 14000 + 30000);
     S.acted[pid] = true;                                               // nobody waits on the person the facts are about
-    var spoken = ''; for (var i = 0; i < P.cur.o.length; i++) { spoken += ' ' + 'ABCD'.charAt(i) + '. ' + P.cur.o[i]; }
-    say('Four things about ' + nm(pid) + '. Only one is true. ' + nm(pid) + ', keep a straight face.' + spoken);
+    say('Four things about ' + nm(pid) + '. Only one is true. ' + nm(pid) + ', keep a straight face. Read all four on the screen, then vote.');
   }
   function famEnd(now) {
     var counts = [], ok = zeros(), den = zeros(), nok = 0, voters = 0, okp = {}, who = S.fq.who, sub = pl(who), i, pid, v, p;
@@ -5610,7 +5948,8 @@ RC.createEngine = function (C, opts) {
 
   return {
     init: init, handle: handle, tick: tick,
-    cmd: function (c, a, now) { cmd(c, a, now); },
+    cmd: function (c, a, now) { cmd(c, a, now); }, spoke: spoke,
+    fakes: function (pid, text, list) { var f = P.fam && P.fam[pid], seen = {}, ok = []; if (!f || f.text !== text) { return; } seen[text.toLowerCase()] = 1; (list || []).forEach(function (x) { x = clean(x, 120); if (x.length > 5 && !seen[x.toLowerCase()]) { seen[x.toLowerCase()] = 1; ok.push(x); } }); if (ok.length === 3) { f.ai = ok; } },
     state: function () { return S; },
     dump: function () { return JSON.stringify({ S: S, P: P, kc: kc, H: H }); },
     load: function (str) { try { var d = JSON.parse(str); if (d && d.S && d.P) { S = d.S; P = d.P; kc = d.kc || 0; H = d.H && d.H.key ? d.H : { key: newKey(), used: {} };
@@ -5718,9 +6057,11 @@ if (typeof module !== 'undefined') { module.exports = RC; }
     var out = [], vs, i;
     try { vs = window.speechSynthesis.getVoices(); for (i = 0; i < vs.length; i++) { if (voiceScore(vs[i]) >= 0) { out.push(vs[i]); } } } catch (e) { }
     out.sort(function (x, y) { return voiceScore(y) - voiceScore(x); });
+    if (RC.host.ready()) { out.unshift(GEORGE); }
     return out;
   }
-  function savedVoice(list) { var k = lsGet('gn_voice') || ''; for (var i = 0; i < list.length; i++) { if (k && (list[i].voiceURI === k || list[i].name === k)) { return i; } } return list.length ? 0 : -1; }
+  var GEORGE = { name: 'Ace the butler', voiceURI: 'butler', lang: 'en-GB', rec: 1 };   // the recorded voice: works on any TV
+  function savedVoice(list) { var k = lsGet('gn_voice2') || ''; for (var i = 0; i < list.length; i++) { if (k && (list[i].voiceURI === k || list[i].name === k)) { return i; } } return list.length ? 0 : -1; }
   /* Say it a sentence or two at a time: some voices stop dead after about 14 seconds of one long line, and short pieces sound livelier. */
   function shown(t) { return String(t).replace(/\u0002[^\u0003]*\u0003/g, '').replace(/\s+/g, ' ').replace(/^ | $/g, ''); }   // what the TV writes: everything but the roasts
   function aloud(t) { return String(t).replace(/[\u0002\u0003]/g, ''); }
@@ -5741,6 +6082,7 @@ if (typeof module !== 'undefined') { module.exports = RC; }
   }
 
   /* ---------------- shared ---------------- */
+  if (qs.ace && C.aceId && RC.sha256(qs.ace) === C.aceId) { lsSet('gn_ace', qs.ace); }   // the owner's private link: remember where live Ace lives
   var VERSION = 7;         // must match the engine's state version
   var S = null;            // latest public state
   var clockOff = 0;        // my clock minus the TV's clock
@@ -5748,6 +6090,7 @@ if (typeof module !== 'undefined') { module.exports = RC; }
   function tname(t) { return S.teams[t] ? S.teams[t].name : ''; }
   function gameTitle(key) { for (var i = 0; i < C.rounds.length; i++) { if (C.rounds[i].key === key) { return C.rounds[i].title; } } return key; }
   function gameNote(key) { for (var i = 0; i < C.rounds.length; i++) { if (C.rounds[i].key === key) { return C.rounds[i].note || ''; } } return ''; }
+  function allNames() { var a = []; if (S) { S.order.forEach(function (id) { if (S.players[id]) { a.push(S.players[id].n); } }); (S.teams || []).forEach(function (t) { a.push(t.name); }); } return a; }
   function rankList() { var out = []; S.order.forEach(function (id) { var p = S.players[id]; if (p) { out.push({ p: id, n: p.n, pts: p.pts, t: p.t }); } }); out.sort(function (a, b) { return b.pts - a.pts; }); return out; }
   function pname(pid) { return pid && S.players[pid] ? S.players[pid].n : 'Someone'; }
   function pteam(pid) { return pid && S.players[pid] ? S.players[pid].t : 0; }
@@ -5921,8 +6264,9 @@ if (typeof module !== 'undefined') { module.exports = RC; }
     function publish() {
       dirty = false; lastPub = Date.now();
       S = E.state();
-      S.novox = unlocked && soundOn && (voiceState === 'fail' || !window.speechSynthesis) ? 1 : 0;   // tells the host's phone that this TV cannot talk
+      S.novox = unlocked && soundOn && voiceState !== 'ok' && (voiceState === 'fail' || (!window.speechSynthesis && !RC.host.ready())) ? 1 : 0;   // tells the host's phone that this TV cannot talk
       if (S.vstep && S.vstep.id !== lastVs) { if (lastVs !== 0 || Date.now() - S.vstep.at < 5000) { stepVoice(S.vstep.d); } lastVs = S.vstep.id; }
+      S.lv = live.pub();
       S.vname = voice ? voiceName(voice) : ''; S.vpos = voiceIdx + 1; S.vof = voiceList.length;
       S.now = Date.now(); lastSeq = Math.max(lastSeq + 1, S.now); S.seq = lastSeq;
       var json = JSON.stringify(S);
@@ -5937,13 +6281,14 @@ if (typeof module !== 'undefined') { module.exports = RC; }
       if (!m || !m.i || seen[m.i]) { return; }
       seen[m.i] = 1; seenList.push(m.i); if (seenList.length > 800) { delete seen[seenList.shift()]; }
       lastIn = Date.now();
-      E.handle(m, Date.now()); dirty = true;
+      if (m.t === 'ctl' && m.c === 'live') { if (m.p === S.boss) { if (m.a && m.a.off) { live.turnOff(); } else if (m.a) { live.turnOn(m.a.u); } } return; }   // the owner's phone switches the live host on or off
+      E.handle(m, Date.now()); dirty = true; live.watch();
     });
     net.onUp = function () { dirty = true; };
     net.onCount = function () { cache.joinbox = null; render(); };
     setInterval(function () {
       var now = Date.now();
-      if (E.tick(now)) { dirty = true; }
+      if (E.tick(now)) { dirty = true; } live.watch();
       if (dirty || now - lastPub > 2000) { publish(); }
       // phones say hello every 4 seconds; long silence with players in the room means our own connections went stale
       if (S.order.length && now - lastIn > 15000 && now - lastKick > 15000) { lastKick = now; netKick(); }
@@ -5978,11 +6323,12 @@ if (typeof module !== 'undefined') { module.exports = RC; }
     window.addEventListener('online', function () { lastKick = Date.now(); netKick(); });
 
     /* sound */
+    var live = RC.liveTV({ E: E, state: function () { return E.state(); }, ctx: function () { return unlocked && soundOn ? actx : null; }, names: allNames, changed: function () { dirty = true; } });
     var actx = null, voice = null, speakTimer = null, voiceState = 'wait';   // wait | ok | fail
     function soundLine() { // one plain line on the TV about whether this browser can make sound
       if (!unlocked) { return ''; }
       if (!soundOn) { return 'Sound is off (Menu)'; }
-      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { return 'No voice in this browser'; }
+      if (!RC.host.ready() && (!window.speechSynthesis || !window.SpeechSynthesisUtterance)) { return 'No voice in this browser'; }
       if (voiceState === 'fail') { return 'Voice is not working here'; }
       return voiceState === 'ok' ? 'Voice on' : 'Checking voice...';
     }
@@ -6015,18 +6361,30 @@ if (typeof module !== 'undefined') { module.exports = RC; }
     }
     function stepVoice(d) { // the owner is flipping through voices, from the TV menu or from the phone
       if (!voiceList.length) { pickVoice(); } if (!voiceList.length) { return; }
-      voiceIdx = (voiceIdx + d + voiceList.length) % voiceList.length; voice = voiceList[voiceIdx]; lsSet('gn_voice', voice.voiceURI || voice.name);
+      voiceIdx = (voiceIdx + d + voiceList.length) % voiceList.length; voice = voiceList[voiceIdx]; lsSet('gn_voice2', voice.voiceURI || voice.name);
       speak(VOICE_DEMO);
     }
-    function speak(text) {
-      text = aloud(text);
+    function hush() { RC.host.stop(); if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; } try { if (window.speechSynthesis) { window.speechSynthesis.cancel(); } } catch (e) { } }
+    function speak(raw) {
+      var text = aloud(raw);
       var host = document.getElementById('host');
       if (host) { host.className = 'host talk'; }
       if (talkTimer) { clearTimeout(talkTimer); }
       talkTimer = setTimeout(function () { if (host) { host.className = 'host'; } }, Math.min(9000, 900 + text.length * 60));
       // with a live avatar the avatar says the line; otherwise the browser's own voice does
       if (unlocked && soundOn && RC.avatar && RC.avatar.speak(text)) { try { if (window.speechSynthesis) { window.speechSynthesis.cancel(); } } catch (e0) { } return; }
-      if (!unlocked || !soundOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { return; }
+      if (!unlocked || !soundOn) { return; }
+      if (!voice || voice.rec) { // the recorded butler
+        var heard = { begin: function () { voiceState = 'ok'; }, start: function (sec) {
+          if (talkTimer) { clearTimeout(talkTimer); } talkTimer = setTimeout(function () { if (host) { host.className = 'host'; } }, sec * 1000);
+          E.spoke(Date.now(), sec * 1000);
+        }, fail: function () { voiceState = 'fail'; browserVoice(text); } };
+        if (live.speak(raw, heard) || RC.host.speak(actx, raw, allNames(), heard)) { try { if (window.speechSynthesis) { window.speechSynthesis.cancel(); } } catch (e1) { } return; }
+      }
+      RC.host.stop(); browserVoice(text);
+    }
+    function browserVoice(text) { // only when the recordings cannot be reached, or the owner picks another voice
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { return; }
       try {
         var syn = window.speechSynthesis;
         if (syn.speaking || syn.pending) { syn.cancel(); }
@@ -6035,7 +6393,7 @@ if (typeof module !== 'undefined') { module.exports = RC; }
         speakTimer = setTimeout(function () {
           try {
             if (syn.resume) { syn.resume(); }
-            sayWith(syn, text, voice, function () { voiceState = 'ok'; }, function (ev) { if (voiceState !== 'ok' && ev && ev.error !== 'interrupted' && ev.error !== 'canceled') { voiceState = 'fail'; } });
+            sayWith(syn, text, voice && voice.rec ? voiceList[1] : voice, function () { voiceState = 'ok'; }, function (ev) { if (voiceState !== 'ok' && ev && ev.error !== 'interrupted' && ev.error !== 'canceled') { voiceState = 'fail'; } });
             if (voiceState === 'wait') { setTimeout(function () { if (voiceState === 'wait') { voiceState = 'fail'; render(); } }, 4000); }
           } catch (e2) { voiceState = 'fail'; }
         }, 80);
@@ -6318,7 +6676,8 @@ if (typeof module !== 'undefined') { module.exports = RC; }
       if (a === 's_unlock') {
         unlocked = true;
         try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) { actx = new AC(); if (actx.resume) { actx.resume(); } } } catch (e) { }
-        try { if (window.speechSynthesis) { pickVoice(); window.speechSynthesis.onvoiceschanged = pickVoice; } } catch (e) { }
+        try { if (window.speechSynthesis) { window.speechSynthesis.onvoiceschanged = pickVoice; } } catch (e) { }
+        pickVoice(); if (!RC.host.ready()) { RC.host.load(pickVoice); }
         var ov = document.getElementById('ov'); if (ov) { ov.className = 'overlay hide'; }
         sfx('fanfare');
         try { if (RC.avatar) { RC.avatar.start(); } } catch (e4) { }
@@ -6342,7 +6701,7 @@ if (typeof module !== 'undefined') { module.exports = RC; }
         voiceState = voiceState === 'ok' ? 'ok' : 'wait'; sfx('win');
         setTimeout(function () { speak('This is a sound test. If you can hear me, the sound works.'); }, 1400);
       }
-      else if (a === 's_sound') { soundOn = !soundOn; if (!soundOn) { try { window.speechSynthesis.cancel(); } catch (e) { } } }
+      else if (a === 's_sound') { soundOn = !soundOn; if (!soundOn) { hush(); } }
       else if (a === 's_full') { try { var d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen).call(d); } catch (e) { } menuOpen = false; }
       dirty = true; render();
     }
@@ -6410,6 +6769,9 @@ if (typeof module !== 'undefined') { module.exports = RC; }
     net.onCount = function () { render(); };
     setInterval(hello, 4000);
     setInterval(function () { retry(); render(); }, 900);
+    setInterval(function () { // once this phone holds a pass, a new night goes live by itself
+      if (S && S.lv && S.lv.st === 'off' && S.boss === pid && ui.joined && !ui.aceBusy && ui.aceTried !== S.lv.h && lsGet('gn_aceoff') !== S.lv.h && lsGet('gn_acedev') && aceHost()) { ui.aceTried = S.lv.h; aceOpen(''); }
+    }, 2000);
     // watchdog: the TV speaks every 2 seconds. If we hear nothing for 5, our connections are stale: dial again.
     var born = Date.now();
     function kick() { lastKick = Date.now(); netKick(); }
@@ -6480,11 +6842,42 @@ if (typeof module !== 'undefined') { module.exports = RC; }
       });
       return h;
     }
-    function phoneVoice(d) { var L = voiceChoices(), i = savedVoice(L); if (!L.length) { return null; } if (d) { i = (i + d + L.length) % L.length; lsSet('gn_voice', L[i].voiceURI || L[i].name); } ui.pv = voiceName(L[i]) + ' (' + (i + 1) + ' of ' + L.length + ')'; return L[i]; }
+    /* Live Ace, from the owner's phone. The address arrives once in a private link; after the PIN this phone holds a pass, so it is one tap a night. */
+    function aceHost() { var h = lsGet('gn_ace') || ''; return h && RC.sha256(h) === C.aceId ? h : ''; }
+    function aceOpen(pin) {
+      var h = aceHost(); if (!h || !S || !S.lv || ui.aceBusy) { return; }
+      var d = { h: S.lv.h }; if (pin) { d.pin = pin; } else { d.dev = lsGet('gn_acedev') || ''; } ui.aceBusy = 1; ui.aceMsg = 'Waking Ace up. This takes about a minute the first time each night.'; render();
+      try {
+        var x = new XMLHttpRequest(); x.open('POST', 'https://' + h + '/open', true); x.timeout = 120000;
+        x.onload = function () {
+          ui.aceBusy = 0; var j = {}; try { j = JSON.parse(x.responseText); } catch (e) { }
+          if (x.status === 200) { if (j.dev) { lsSet('gn_acedev', j.dev); } ui.aceMsg = ''; ctl('live', { u: h }); }
+          else { if (x.status === 403 && !pin) { lsSet('gn_acedev', ''); } ui.aceMsg = x.status === 429 ? 'Too many tries. Wait 15 minutes.' : (j.e === 'digits' ? 'Use 6 to 12 numbers.' : (j.e === 'closed' ? 'The set-up time has passed. Ask Claude to reopen it.' : (x.status === 403 ? (pin ? 'That PIN is not right.' : 'Type your PIN again.') : 'Ace did not answer. Try again.'))); }
+          render();
+        };
+        x.onerror = x.ontimeout = function () { ui.aceBusy = 0; ui.aceMsg = 'Ace did not answer. Try again.'; render(); };
+        x.send(JSON.stringify(d));
+      } catch (e2) { ui.aceBusy = 0; }
+    }
+    function aceSheet() {
+      if (!aceHost() || !S.lv) { return ''; }
+      var st = S.lv.st, h = '<h3>Live Ace</h3>';
+      if (st === 'on') { return h + '<p class="small"><b>Live.</b> Ace sees what everyone does and makes it up as he goes.</p><button class="pbtn plain c" data-a="ace_off">Turn live Ace off</button>'; }
+      if (st === 'cap') { return h + '<p class="small">Today\'s spending limit is used up. Ace is back on his recorded jokes until tomorrow.</p>'; }
+      if (st === 'wake' || ui.aceBusy) { return h + '<p class="small">' + esc(ui.aceMsg || 'Ace is waking up. The recorded jokes play until he is ready.') + '</p>'; }
+      h += '<p class="small">' + esc(ui.aceMsg || (st === 'err' ? 'Ace could not start tonight. The recorded jokes still work.' : 'Ace watches the game and makes jokes about what really happens.')) + '</p>';
+      if (lsGet('gn_acedev')) { return h + '<button class="pbtn c" data-a="ace_on">Go live</button>'; }
+      return h + '<p class="small">Type your PIN. The first time, pick one: 6 to 12 numbers. Only you need it.</p><div class="pinr"><input id="acepin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" placeholder="PIN"></div><button class="pbtn c" data-a="ace_on">Go live</button>';
+    }
+    var pctx = null;   // this phone's own speaker, opened by a tap
+    function phoneSound() { try { var AC = window.AudioContext || window.webkitAudioContext; if (AC && !pctx) { pctx = new AC(); } if (pctx && pctx.resume) { pctx.resume(); } } catch (e) { } }
+    function phoneVoice(d) { var L = voiceChoices(), i = savedVoice(L); if (!L.length) { return null; } if (d) { i = (i + d + L.length) % L.length; lsSet('gn_voice2', L[i].voiceURI || L[i].name); } ui.pv = voiceName(L[i]) + ' (' + (i + 1) + ' of ' + L.length + ')'; return L[i]; }
     function phoneSpeak(text) {
       try {
-        var syn = window.speechSynthesis; if (!syn || !window.SpeechSynthesisUtterance) { return; }
-        var v = phoneVoice(0);
+        var syn = window.speechSynthesis, v = phoneVoice(0);
+        if ((!v || v.rec) && pctx && RC.host.speak(pctx, text, allNames())) { return; }
+        text = aloud(text); if (!syn || !window.SpeechSynthesisUtterance) { return; }
+        if (v && v.rec) { v = voiceChoices()[1]; }
         if (syn.speaking || syn.pending) { syn.cancel(); }
         setTimeout(function () { try { sayWith(syn, text, v); } catch (e) { } }, 80);
       } catch (e2) { }
@@ -6766,13 +7159,14 @@ if (typeof module !== 'undefined') { module.exports = RC; }
         }
         if (ui.pvoice) { phoneVoice(0); }
         var vn = ui.pvoice ? ui.pv : (S.vof ? S.vname + ' (' + S.vpos + ' of ' + S.vof + ')' : '');
+        sheet += aceSheet();
         sheet += '<h3>Ace\'s voice</h3>' + (vn ? '<p class="small">Now: ' + esc(vn) + '. ' + (ui.pvoice ? 'Speaking from this phone.' : 'Speaking from the TV.') + ' The best ones come first.</p><div class="half"><button class="pbtn plain c" data-a="c_voice" data-v="-1">Previous voice</button><button class="pbtn plain c" data-a="c_voice" data-v="1">Next voice</button></div>' : '<p class="small">The TV browser has no voices. Turn on the next button and Ace speaks from here.</p>');
         sheet += '<button class="pbtn plain c' + (ui.pvoice ? ' sel' : '') + '" data-a="p_voice">Ace speaks from this phone: ' + (ui.pvoice ? 'on' : 'off') + '</button><p class="small">Turn this on if the TV has no voice (many TV browsers do not). Connect this phone to a speaker for the room.</p>';
         sheet += '<button class="pbtn plain c' + (S.short ? ' sel' : '') + '" data-a="c_short">Short games: ' + (S.short ? 'on' : 'off') + '</button>' + (between ? '' : '<p class="small">Short games take effect from the next game.</p>');
         sheet += '<button class="pbtn dark" data-a="c_menu">Close</button></div>';
       }
       var ae2 = document.activeElement;
-      if (ae2 && ae2.tagName === 'INPUT' && /^tn\d$/.test(ae2.id) && sheet) { /* typing a team name: do not redraw */ } else {
+      if (ae2 && ae2.tagName === 'INPUT' && /^(tn\d|acepin)$/.test(ae2.id) && sheet) { /* typing a team name: do not redraw */ } else {
       put('psheet', sheet); }
       var myVote = S && m && !S.paused && S.turn === pid && S.phase === 'zoom_ans' && !sentHere(), shell = document.querySelector('.ph');
       if (shell) { shell.className = 'ph' + (myVote ? ' myvote' : ''); }
@@ -6818,10 +7212,12 @@ if (typeof module !== 'undefined') { module.exports = RC; }
       else if (a === 'c_adjp') { var apv = v.split(','); ctl('adjp', { p: apv[0], d: +apv[1] }); }
       else if (a === 'line') { if (!sentHere()) { doAct({ t: 'buzz' }, 'In line'); } }
       else if (a === 'c_voice') { if (ui.pvoice) { phoneVoice(+v); phoneSpeak(VOICE_DEMO); render(); } else { ctl('voice', { d: +v }); } }
+      else if (a === 'ace_on') { lsSet('gn_aceoff', ''); el = document.getElementById('acepin'); var apin = el ? el.value.replace(/\D/g, '') : ''; if (el && !apin) { el.focus(); return; } if (el) { el.blur(); } aceOpen(apin); }
+      else if (a === 'ace_off') { lsSet('gn_aceoff', S.lv.h); ctl('live', { off: 1 }); }
       else if (a === 'c_short') { ctl('short', { on: !S.short }); }
       else if (a === 'p_voice') {
         ui.pvoice = !ui.pvoice; ui.lastSay = S.say ? S.say.id : 0;
-        if (ui.pvoice) { phoneSpeak('Hello! Ace here. I shall be speaking from this phone. Do turn me up.'); } else { try { window.speechSynthesis.cancel(); } catch (e7) { } }
+        if (ui.pvoice) { phoneSound(); var hi = function () { if (ui.pvoice) { phoneSpeak('Hello! Ace here. I shall be speaking from this phone. Do turn me up.'); render(); } }; if (RC.host.ready()) { hi(); } else { RC.host.load(hi); } } else { RC.host.stop(); try { window.speechSynthesis.cancel(); } catch (e7) { } }
         render();
       }
       else if (a === 'c_solo') { ctl('solo', { on: v === '1' }); }

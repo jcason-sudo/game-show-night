@@ -937,6 +937,8 @@ RC.content = {
   order: ['zoom', 'vote', 'likely', 'fam', 'board', 'feud', 'crillion', 'phrase', 'tf', 'num', 'decade', 'scramble'],
   /* Set this to a private judge address to let an AI model rule on Crillion answers that are not on the sheet. */
   judgeUrl: '',
+  /* Fingerprint of the live host's address. The address itself is kept out of this page; the owner's phone brings it. */
+  aceId: '7a548c094f595eac1f20c3bb86338d46f43f4df724ab7801cb2fa09da083be13',
   /* true = answers that are not on the sheet go to the host's phone to judge. James does not want to judge, so: false. */
   hostJudges: false,
 
@@ -966,7 +968,7 @@ RC.content = {
     roastCommon: ['{n} said {a}. Living on the edge.', '{a}, {n}? How terribly daring.', '{n} went with {a}. My toaster would have said that.'],
     roastLast: ['Somebody has to hold the door.', '{n}, you are last, but you are last with style.', '{n} is saving all the good answers for later. Much later.', 'Lots of room to improve down there, {n}.', '{n}, the view must be lovely, looking up at absolutely everyone.', 'If this were golf, {n}, you would be winning.', '{n} is not losing. {n} is simply giving the rest of you a head start.', 'Be nice to {n}. That is a lot of bad luck for one person. Let us call it luck.', '{n}, blink twice if your phone is upside down.', 'I would say it cannot get worse, {n}, but I have seen you play.', '{n} came here for the snacks, and honestly, good choice.', 'A round of applause for {n}, the foundation we are all standing on.'],
     stuckLast: ['{n} has been last {k} times running. That is not a slump, that is an address.', 'Still {n}! {k} in a row at the bottom. You could rent the place out.', '{n}, that is {k} times in last place. I am starting to respect the commitment.', 'Last again, {n}. {k} times now. At least you are consistent.'],
-    newLead: ['New leader! {n} has knocked {m} off the top. Rude, but fair.', 'Goodness, {n} takes the lead! {m}, how does that feel? Do not answer.', '{n} goes top! {m} was getting far too comfortable.', 'Out of the way, {m}! {n} is in front now.'],
+    newLead: ['We have a new number one! {n} has knocked {m} off the top. Rude, but fair.', 'Goodness, {n} takes the lead! {m}, how does that feel? Do not answer.', '{n} goes top! {m} was getting far too comfortable.', 'Out of the way, {m}! {n} is in front now.'],
     closeRace: ['{n} leads {m} by a measly {k}. I have seen bigger gaps in a toddler smile.', 'Only {k} points between {n} and {m}. Nobody breathe.', '{n} is just {k} ahead of {m}. That is not a lead, that is a rumour.', '{k} points! {m}, you can practically smell first place.'],
     coldStreak: ['{n} has now scored nothing {k} times in a row. It takes real talent to miss that often.', '{k} in a row with no points, {n}. Are you playing the same game as us?', '{n}, {k} questions, zero points. Even my toaster gets one right by accident.', 'That is {k} blanks running for {n}. Somebody check for a pulse.'],
     hotStreak: ['{n} has scored {k} times in a row. Somebody check under that phone.', '{k} in a row for {n}. Insufferable, but impressive.', '{n} is on fire! {k} straight. Fetch a bucket.', '{k} on the trot for {n}. Do you do birthday parties?'],
@@ -981,7 +983,7 @@ RC.content = {
     nagOne: ['Come along, {n}, we have not got all night. Lock it in!', '{n}, any day now would be lovely.', 'Still waiting on {n}. No pressure. Well, some pressure.', '{n}, the phone. It is the glowing thing in your hand.'],
     nagMany: ['{k} of you have not answered. Chop chop, the clock is running!', '{k} of you are still thinking. Do hurry up.', '{k} answers missing. I can see you all, you know.'],
     nagTurn: ['{n}, we are all waiting on you, darling. Look at your phone and {do}.', 'Wakey wakey, {n}! It is your turn. {do}, please.', '{n}, look down at your phone and {do}. The suspense is killing somebody.'],
-    lead: ['{t} lead with {p} points. Do not get comfortable.', '{t} are out in front with {p}. The rest of you, do keep up.', 'It is {t} on top with {p} points. For now.'],
+    lead: ['{t} are ahead with {p} points. Do not get comfortable.', '{t} are out in front with {p}. The rest of you, do keep up.', 'It is {t} on top with {p} points. For now.'],
     leadSolo: ['{n} is out in front with {p} points. Somebody trip them up. Kindly.', '{n} leads with {p}. Insufferable already.', 'Top of the table: {n}, with {p} points. For now.'],
     tied: ['It is tied at the top! How terribly exciting.', 'All square at the top. Anybody could win this. Even you.'],
     joined: ['Welcome, {n}! Lovely to have you.', 'Hello, {n}! Try to keep up.', '{n} is in! Now it is a party.', 'Ah, {n}. We have been expecting you.', '{n} has arrived. Hide the good biscuits.', 'It is {n}! The bookmakers are nervous.']

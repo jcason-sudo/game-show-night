@@ -69,11 +69,24 @@ Questions do not repeat until a game's whole pool has been used. The TV remember
 - Phones talk to the TV through four free public message relays at once. Nothing is installed and nothing is stored on a server.
 - Close and sound-alike spelling is accepted in Crillion, Phrase Fever and Word Scramble. Words of three letters or fewer must be exact.
 - Crillion is judged by a built-in answer sheet for each question (`crillion` in `src/content.js`; the "how many people would say it" numbers are estimates written by hand, not a poll). An answer that is not on the sheet goes to the host's phone as Correct or Wrong. `judgeUrl` in `src/content.js` is a hook for a private AI judge; it is empty by default, so no AI is called.
-- The host character (Ace) talks using the TV browser's built-in voice. Some TV browsers have none; then the host's phone shows a yellow bar, and one tap makes Ace speak from that phone.
-- Changing his voice: on the owner's phone, **Host controls > Ace's voice > Next voice**. The list is whatever the browser on the speaking device offers; Microsoft Edge on a Windows laptop has the most natural British ones, and most TV browsers have few or none.
+- Ace speaks with recorded lines (`voice/`), so he sounds the same on any TV browser that can play sound. If the recordings cannot be reached he falls back to the browser's own voice.
+- Changing his voice: on the owner's phone, **Host controls > Ace's voice > Next voice**. The butler comes first, then whatever voices the browser offers.
 - If the game page or the phones will not connect, a home filter such as NextDNS may be blocking it. Allow the game's address and the four relays listed as `BROKERS` in `src/app.js`.
 - Zoom Out has 50 photographs (in `img/zoom/`). A game shows five, so it takes ten games before one repeats. The photographers and licences are in [CREDITS.md](CREDITS.md), and each credit shows under the picture once the answer is revealed (not before, so it cannot give the place away).
 - The page is plain ES5 with flexbox so it also runs on older TV browsers.
+
+## Live Ace
+
+With live Ace on, he reacts to what really happens: the TV sends a short report (names, answers, scores) to a small private service, which writes one joke and says it in the same voice. The recorded lines play first and cover the wait. If the service is slow, off or out of money, the recorded jokes take over.
+
+- **Turning it on:** the owner opens a private link once on their phone, then **Host controls > Live Ace**, and picks a PIN. After that it goes live by itself each night.
+- **Know Your Family:** the service also writes the three false facts, two close cousins of the true one and one wild card.
+- **Who can use it:** only a TV the owner's phone has let in. The address is not in this page or repo. Six wrong PINs lock it for 15 minutes.
+- **What it can touch:** the AI models, its own spending table, and its own off switch. It holds no keys.
+- **Cost:** it stops at $3 a day, and sleeps when nobody is playing.
+- **Code:** `server/ace.py` (service), `server/butler.py` (voice), `server/persona.txt` (who Ace is; edit this to change his humor), `src/live.js` (the TV side). A change to `server/` goes live only after a new Azure deployment.
+
+To record new lines after changing the content: `node tools/voice_lines.js > lines.json`, then `python tools/make_voice.py lines.json voice 0 1 MODEL_DIR`, then `node tools/voice_index.js`. `node test/voice_cover.js` lists anything Ace would have to skip. `server/butler.py` holds how names are said (Mia is MEE-uh).
 
 ## Files
 
@@ -94,7 +107,7 @@ Questions do not repeat until a game's whole pool has been used. The TV remember
 - Every game is five rounds (three with short games on). After every question the leaderboard shows, and Ace says a word about whoever is last. After five rounds the owner is asked: more rounds, yes or no? **Switch game** leaves at any time. Roasts are spoken, never written on the TV.
 - Crillion: the host never judges. Without a live AI judge, an answer that is not on the sheet scores nothing. The prompt for an Opus judge is in `docs/crillion-judge-prompt.md`.
 - Phrase Fever (teams): anyone on the team whose turn it is taps a letter (first tap counts, 14 seconds). Anyone in the room can solve at any time.
-- The host has a British, teasing script. TV Menu > Voice cycles through the voices the browser has, British ones first. Edge on a laptop has the most natural ones.
+- The host has a British, teasing script. TV Menu > Voice cycles through the voices.
 
 - Ace, the host character, is the Astronaut from react-kawaii by Elizabet "Miuki Miu" (MIT licence, github.com/elizabetdev/react-kawaii), converted to plain SVG. His face changes with the game: happy, delighted on a right answer, shocked then sad on a wrong one, and a moving mouth while he talks.
 - If the TV's browser has no voice (Samsung's does not seem to), the host can turn on "Ace speaks from this phone" in the Host panel and connect the phone to a speaker.
@@ -108,6 +121,7 @@ Questions do not repeat until a game's whole pool has been used. The TV remember
 - `python3 test/zoom_shots.py` plays two Zoom In pictures at TV size and saves screenshots through the minute-long pull-back.
 - `python3 test/fam_shots.py` plays Know Your Family with four phones and saves screenshots.
 - `python3 test/teams_shots.py` checks that people join with only a name and that the host can make, name and fill teams.
+- `python3 test/live.py ADDRESS` plays with live Ace against the service running on this machine.
 - `python3 test/avatar_shots.py` shows the avatar demo and runs the connection code against a stand-in for Azure.
 
 - The page checks `version.txt` when it opens and reloads itself if the browser kept an old copy.

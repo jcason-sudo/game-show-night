@@ -46,6 +46,12 @@ RC.createEngine = function (C, opts) {
     S.say = { id: S.say.id + 1, text: text };
     if (S.deadline && /_reveal$|^fam_rv$/.test(S.phase)) { S.deadline = Math.max(S.deadline, S.t0 + 3500 + text.length * 68); }   // do not cut the host off
   }
+  /* The TV says how long the line it is speaking really takes, so the clock never cuts the host off. */
+  function spoke(now, ms) {
+    if (!S.deadline || S.paused || !/_reveal$|^fam_rv$|^standings$|^intro$/.test(S.phase)) { return; }
+    var need = now + Math.min(ms, 80000) + 1500; if (need <= S.deadline) { return; }
+    if (S.phase === 'intro') { S.intro.ms += need - S.deadline; } S.deadline = need;
+  }
   function fx(name) { S.fx = { id: S.fx.id + 1, name: name }; }
   function setPhase(phase, now, dur) {
     kc++;
@@ -862,7 +868,7 @@ RC.createEngine = function (C, opts) {
     var ids = [];
     for (var i = 0; i < S.order.length; i++) { if (P.fam[S.order[i]] && pl(S.order[i])) { ids.push(S.order[i]); } }
     if (!ids.length) { say('Nobody sent a fact, so we skip this one.'); return roundEnd(now); }
-    P.famOrder = shuffle(ids); P.famB = 0; P.famOf = Math.min(cnt(5, 3), ids.length);
+    P.famOrder = shuffle(ids).sort(function (a, b) { return (P.fam[b].ai ? 1 : 0) - (P.fam[a].ai ? 1 : 0); }); P.famB = 0; P.famOf = Math.min(cnt(5, 3), ids.length);
     S.fmi = -1;
     famNext(now);
   }
@@ -872,15 +878,14 @@ RC.createEngine = function (C, opts) {
     if (S.fmi >= P.famOrder.length || P.famB >= P.famOf) { return roundEnd(now); }
     P.famB++;
     var pid = P.famOrder[S.fmi], f = P.fam[pid];
-    var fakes = famFakes(f.text, f.kid);
+    var fakes = f.ai || famFakes(f.text, f.kid);   // written by the live host when it is on, otherwise from the built-in list
     P.cur = mc({ q: '', o: [f.text].concat(fakes) });
     P.votes = {};
     S.fq = { n: P.famB, of: P.famOf, who: pid, name: nm(pid), t: pl(pid).t, o: P.cur.o };
     S.nv = 0; S.rv = null;
     setPhase('fam_q', now, 14000 + 30000);
     S.acted[pid] = true;                                               // nobody waits on the person the facts are about
-    var spoken = ''; for (var i = 0; i < P.cur.o.length; i++) { spoken += ' ' + 'ABCD'.charAt(i) + '. ' + P.cur.o[i]; }
-    say('Four things about ' + nm(pid) + '. Only one is true. ' + nm(pid) + ', keep a straight face.' + spoken);
+    say('Four things about ' + nm(pid) + '. Only one is true. ' + nm(pid) + ', keep a straight face. Read all four on the screen, then vote.');
   }
   function famEnd(now) {
     var counts = [], ok = zeros(), den = zeros(), nok = 0, voters = 0, okp = {}, who = S.fq.who, sub = pl(who), i, pid, v, p;
@@ -1246,7 +1251,8 @@ RC.createEngine = function (C, opts) {
 
   return {
     init: init, handle: handle, tick: tick,
-    cmd: function (c, a, now) { cmd(c, a, now); },
+    cmd: function (c, a, now) { cmd(c, a, now); }, spoke: spoke,
+    fakes: function (pid, text, list) { var f = P.fam && P.fam[pid], seen = {}, ok = []; if (!f || f.text !== text) { return; } seen[text.toLowerCase()] = 1; (list || []).forEach(function (x) { x = clean(x, 120); if (x.length > 5 && !seen[x.toLowerCase()]) { seen[x.toLowerCase()] = 1; ok.push(x); } }); if (ok.length === 3) { f.ai = ok; } },
     state: function () { return S; },
     dump: function () { return JSON.stringify({ S: S, P: P, kc: kc, H: H }); },
     load: function (str) { try { var d = JSON.parse(str); if (d && d.S && d.P) { S = d.S; P = d.P; kc = d.kc || 0; H = d.H && d.H.key ? d.H : { key: newKey(), used: {} };
