@@ -3,6 +3,7 @@ import os, re, threading, numpy as np, sherpa_onnx, lameenc
 from scipy.signal import lfilter
 from num2words import num2words
 SR = 24000
+NAMES = {'mia': 'm \u02c8 i \u02d0 \u0259'}   # how the family says its names, in speech symbols: Mia is MEE-uh
 def words(n): return num2words(int(n), lang='en_GB').replace(',', '')
 def say(t):  # numbers written the way a person says them
     t = t.replace('&', 'and').replace('US ', 'U S ')
@@ -23,9 +24,11 @@ def _butler(x):  # warmer low end, a touch of clarity, a small wood-panelled roo
 class Voice:
     def __init__(self, m, threads=1):
         raw = np.fromfile(m + '/voices.bin', dtype=np.float32); v = raw.reshape(54, raw.size//54).copy(); v[31] = 0.65*v[26] + 0.35*v[25]
-        mix = '/tmp/ace_voices_%d.bin' % os.getpid(); v.tofile(mix); self.lock = threading.Lock()
+        mix = '/tmp/ace_voices_%d.bin' % os.getpid(); v.tofile(mix)
+        lex = '/tmp/ace_words_%d.txt' % os.getpid(); base = open(m + '/lexicon-gb-en.txt', encoding='utf8').read()
+        open(lex, 'w', encoding='utf8').write(''.join('%s %s\n' % x for x in NAMES.items()) + ''.join(l + '\n' for l in base.split('\n') if l and l.split(' ')[0] not in NAMES)); self.lock = threading.Lock()
         self.t = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(
-            model=m+'/model.onnx', voices=mix, tokens=m+'/tokens.txt', data_dir=m+'/espeak-ng-data', dict_dir=m+'/dict', lexicon=m+'/lexicon-gb-en.txt'), num_threads=threads)))
+            model=m+'/model.onnx', voices=mix, tokens=m+'/tokens.txt', data_dir=m+'/espeak-ng-data', dict_dir=m+'/dict', lexicon=lex), num_threads=threads)))
     def mp3(self, text, speed=0.98):
         """one sentence as MP3 bytes, or None when nothing came out"""
         with self.lock: x = np.array(self.t.generate(say(text), sid=31, speed=speed).samples, dtype=np.float64)
