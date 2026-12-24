@@ -17,7 +17,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 E = os.environ.get
 HERE = os.path.dirname(os.path.abspath(__file__)); CAP = float(E('CAP', '3')); RATE = float(E('RATE_PER_SEC', '0.00012'))
-SETUP = float(E('SETUP_UNTIL', '1e12')); SELF = E('SELF_ID', ''); MODEL = E('MODEL', 'gpt-6.1-terra'); PIN_USD, POUT_USD = float(E('USD_IN', '1.5')), float(E('USD_OUT', '7.5'))   # dollars per million tokens; list price is 1 and 5, counted high on purpose
+SETUP = float(E('SETUP_UNTIL', '1e12')); SELF = E('SELF_ID', ''); MODEL = E('MODEL', 'DeepSeek-V4.1-Flash-1017'); PIN_USD, POUT_USD = float(E('USD_IN', '1.5')), float(E('USD_OUT', '7.5'))   # dollars per million tokens; list price is 1 and 5, counted high on purpose
 AOAI = E('AOAI', '').rstrip('/'); TABLE = E('TABLE', ''); TEST = E('TESTKEY', '')
 ORIGINS = E('ORIGINS', 'https://jcason-sudo.github.io').split(','); PERSONA = open(os.path.join(HERE, 'persona.txt')).read()
 voice = None; boot = 'starting'; started = time.time(); lock = threading.Lock(); tvs = {}; jobs = {}; rooms = {}; fails = []
@@ -96,7 +96,7 @@ def prepare():
 
 # ---------- writing ----------
 SHAPE = {
-  'round': 'Reply with JSON only: {"now": "...", "table": "..."}. "now" is your comment on what just happened, 12 to 28 words. "table" is your comment on the leaderboard, 15 to 32 words: who leads, and always a word for last place. Pick a different target for each when you can.',
+  'round': 'Reply with JSON only: {"now": "...", "table": "..."}. "now" is your comment on what just happened, 10 to 24 words. "table" is your comment on the leaderboard, 12 to 26 words: who leads, and always a word for last place. Pick a different target for each when you can.',
   'one': 'Reply with JSON only: {"now": "..."}. 15 to 35 words.' }
 def write(room, report, kind, model):
     mem = rooms.setdefault(room, {'said': [], 'notes': []})
@@ -109,7 +109,8 @@ def write(room, report, kind, model):
 FAKES = '''You help a family party game. A player typed one TRUE fact about themselves. Write three FALSE facts about the same person, to hide the true one among. Everyone in the room knows this person and must guess which of the four is real, so the true one must not stand out.
 
 First work out what the true fact suggests about the person: what else someone like that might well have done. Someone who has been to a hundred countries might speak four languages, hold two passports, or have missed a wedding because of a cancelled flight.
-- "close": TWO false facts from that same world. Believable, specific, and just as surprising as the true one. They must be different things, not the true fact with a number or a place swapped.
+Step sideways, not along: for the hundred countries, "I have visited every continent" or "I have been on 200 flights" only repeat the same boast, so they are useless. Languages spoken, a second passport, a missed wedding, a drawer of foreign coins are useful.
+- "close": TWO false facts from that same world, each about a different side of the person's life. Believable, specific, and just as surprising as the true one. They must be different things, not the true fact with a number or a place swapped.
 - "wild": ONE false fact, still about the same sort of life, that sounds made up but could just about be true.
 
 Match the true fact: same length (within a few words), same plainness, same tense, same level of detail, first person, starting with I or My. If the true fact has a number, give at least one false one a number. If it is flat and simple, write flat and simple ones. No jokes, no exclamation marks, nothing that gives the game away. None of them may contradict the true fact or be certain to be true because of it.
