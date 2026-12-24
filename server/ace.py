@@ -109,7 +109,7 @@ def write(room, report, kind, model):
 FAKES = '''You help a family party game. A player typed one TRUE fact about themselves. Write three FALSE facts about the same person, to hide the true one among. Everyone in the room knows this person and must guess which of the four is real, so the true one must not stand out.
 
 First work out what the true fact suggests about the person: what else someone like that might well have done. Someone who has been to a hundred countries might speak four languages, hold two passports, or have missed a wedding because of a cancelled flight.
-Step sideways, not along: for the hundred countries, "I have visited every continent" or "I have been on 200 flights" only repeat the same boast, so they are useless. Languages spoken, a second passport, a missed wedding, a drawer of foreign coins are useful.
+Step sideways, not along: for the hundred countries, "I have visited every continent" or "I have been on 200 flights" only repeat the same boast, so they are useless. Languages spoken, a second passport, a missed wedding, a drawer of foreign coins are useful. (Those are examples: think of your own.)
 - "close": TWO false facts from that same world, each about a different side of the person's life. Believable, specific, and just as surprising as the true one. They must be different things, not the true fact with a number or a place swapped.
 - "wild": ONE false fact, still about the same sort of life, that sounds made up but could just about be true.
 
@@ -218,7 +218,7 @@ class H(BaseHTTPRequestHandler):
         c = lambda x, n: re.sub(r'\s+', ' ', re.sub(r'[<>{}\[\]*_#"\x00-\x1f\u201c\u201d]', ' ', str(x))).strip()[:n]
         fact = c(d.get('fact', ''), 160); t = time.time()
         if len(fact) < 4: return self.out(400, {'e': 'fact'})
-        o, u = ai(FAKES, 'Player: %s%s\nTRUE fact: %s' % (c(d.get('name', ''), 20), ' (a child)' if d.get('kid') else '', fact), d.get('model') if TEST and d.get('model') else None)
+        o, u = ai(FAKES, 'Player: %s%s\nTRUE fact: %s' % (c(d.get('name', ''), 20), ' (a child)' if d.get('kid') else '', fact), d.get('model') if TEST and d.get('model') else E('FACT_MODEL', 'gpt-6.1-terra'))
         f = [c(x, 120) for x in list(o.get('close', []))[:2] + [o.get('wild', '')]]; f = [x if x[-1:] in '.!?' else x + '.' for x in f if len(x) > 5]
         log('fakes', round(time.time() - t, 1), u.get('prompt_tokens'), u.get('completion_tokens')); self.out(200, {'f': f, 'ms': int((time.time() - t) * 1000)})
     def p_say(self, d):
