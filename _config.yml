@@ -1,0 +1,21 @@
+# Game Show Night is offline (2026-12-31).
+# GitHub Pages now builds with Jekyll and publishes only the offline index.html.
+# Everything below stays in the repo but is not served.
+# To bring the game back: revert the pull request that added this file
+# (it restores index.html and .nojekyll and deletes this file).
+exclude:
+  - game.html
+  - src
+  - img
+  - voice
+  - server
+  - test
+  - tools
+  - docs
+  - build.js
+  - package.json
+  - version.txt
+  - README.md
+  - CREDITS.md
+  - .github
+  - .gitignore
